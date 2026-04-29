@@ -1,0 +1,833 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+class AcroCRM_API {
+    private $namespace = 'acrocrm/v1';
+
+    public function __construct() {
+        add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+    }
+
+    public function register_routes() {
+        // GET /wp-json/acrocrm/v1/leads
+        register_rest_route( $this->namespace, '/leads', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_leads' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/leads/{id}/status
+        register_rest_route( $this->namespace, '/leads/(?P<id>\d+)/status', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_lead_status' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+            'args'                => array(
+                'status' => array(
+                    'required' => true,
+                    'type'     => 'string'
+                )
+            )
+        ));
+
+        register_rest_route( $this->namespace, '/leads', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'create_lead' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // DELETE /wp-json/acrocrm/v1/leads/{id}
+        register_rest_route( $this->namespace, '/leads/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::DELETABLE,
+            'callback'            => array( $this, 'delete_lead' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/leads/{id}
+        register_rest_route( $this->namespace, '/leads/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_lead' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/leads/{id}
+        register_rest_route( $this->namespace, '/leads/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_lead' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/clients
+        register_rest_route( $this->namespace, '/clients', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_clients' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/clients
+        register_rest_route( $this->namespace, '/clients', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'create_client' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+        
+        // PUT /wp-json/acrocrm/v1/clients/{id}
+        register_rest_route( $this->namespace, '/clients/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_client' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/clients/{id}/timeline
+        register_rest_route( $this->namespace, '/clients/(?P<id>\d+)/timeline', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_client_timeline' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/clients/{id}/timeline
+        register_rest_route( $this->namespace, '/clients/(?P<id>\d+)/timeline', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'add_client_timeline' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/reminders
+        register_rest_route( $this->namespace, '/reminders', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_reminders' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/clients/{id}/reminders
+        register_rest_route( $this->namespace, '/clients/(?P<id>\d+)/reminders', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'create_reminder' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/clients/{id}/reminders
+        register_rest_route( $this->namespace, '/clients/(?P<id>\d+)/reminders', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_client_reminders' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/reminders/{id}
+        register_rest_route( $this->namespace, '/reminders/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_reminder' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/reminders/{id}/status
+        register_rest_route( $this->namespace, '/reminders/(?P<id>\d+)/status', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_reminder_status' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/users/(?P<id>\d+)/password
+        register_rest_route( $this->namespace, '/users/(?P<id>\d+)/password', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_user_password' ),
+            'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/settings
+        register_rest_route( $this->namespace, '/settings', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_settings' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/settings
+        register_rest_route( $this->namespace, '/settings', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'save_settings' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/license
+        register_rest_route( $this->namespace, '/license', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'save_license' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ));
+
+        // DELETE /wp-json/acrocrm/v1/license
+        register_rest_route( $this->namespace, '/license', array(
+            'methods'             => WP_REST_Server::DELETABLE,
+            'callback'            => array( $this, 'revoke_license' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/reports
+        register_rest_route( $this->namespace, '/reports', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_reports' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/clients/export
+        register_rest_route( $this->namespace, '/clients/export', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'export_clients' ),
+            'permission_callback' => array( $this, 'check_manager_permission' ),
+        ));
+
+        // GET /wp-json/acrocrm/v1/users
+        register_rest_route( $this->namespace, '/users', array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => array( $this, 'get_acro_users' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/users
+        register_rest_route( $this->namespace, '/users', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'create_acro_user' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // DELETE /wp-json/acrocrm/v1/users/{id}
+        register_rest_route( $this->namespace, '/users/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::DELETABLE,
+            'callback'            => array( $this, 'delete_acro_user' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // PUT /wp-json/acrocrm/v1/users/{id}
+        register_rest_route( $this->namespace, '/users/(?P<id>\d+)', array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => array( $this, 'update_acro_user' ),
+            'permission_callback' => array( $this, 'check_permission' ),
+        ));
+
+        // POST /wp-json/acrocrm/v1/public/capture
+        register_rest_route( $this->namespace, '/public/capture', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'public_capture' ),
+            'permission_callback' => '__return_true',
+        ));
+    }
+
+    public function check_permission() {
+        return current_user_can( 'acrocrm_access' ) || current_user_can( 'manage_options' );
+    }
+
+    public function check_admin_permission() {
+        return current_user_can( 'manage_options' );
+    }
+
+    public function check_manager_permission() {
+        if ( current_user_can( 'manage_options' ) ) return true;
+        $user = wp_get_current_user();
+        if ( in_array( 'acro_manager', (array) $user->roles ) ) return true;
+        return false;
+    }
+
+    public function get_settings( WP_REST_Request $request ) {
+        $default_permissions = array(
+            'administrator' => array(
+                'label' => 'Administrador',
+                'access' => array(
+                    'kanban' => true, 'clients' => true, 'reports' => true, 'settings' => true, 'license' => true
+                )
+            ),
+            'acro_manager' => array(
+                'label' => 'Gerente',
+                'access' => array(
+                    'kanban' => true, 'clients' => true, 'reports' => true, 'settings' => true, 'license' => false
+                )
+            ),
+            'acro_dev' => array(
+                'label' => 'Desenvolvedor',
+                'access' => array(
+                    'kanban' => true, 'clients' => true, 'reports' => false, 'settings' => false, 'license' => false
+                )
+            )
+        );
+
+        $saved_permissions = get_option( 'acro_user_permissions', array() );
+        $permissions = array_replace_recursive( $default_permissions, $saved_permissions );
+
+        $settings = array(
+            'wpp_active' => get_option( 'acro_wpp_active', '0' ) === '1',
+            'wpp_phone'  => get_option( 'acro_wpp_phone', '' ),
+            'wpp_cta'    => get_option( 'acro_wpp_cta', 'Fale com um Desenvolvedor' ),
+            'wpp_msg'    => get_option( 'acro_wpp_msg', 'Olá, vi o site e gostaria de um orçamento para meu projeto:' ),
+            'whitelabel_logo' => get_option( 'acro_whitelabel_logo', '' ),
+            'theme_mode'      => get_option( 'acro_theme_mode', 'dark' ),
+            'permissions' => $permissions
+        );
+        return rest_ensure_response( $settings );
+    }
+
+    public function save_settings( WP_REST_Request $request ) {
+        if ( $request->has_param( 'wpp_active' ) ) {
+            update_option( 'acro_wpp_active', $request->get_param( 'wpp_active' ) ? '1' : '0' );
+            update_option( 'acro_wpp_phone', sanitize_text_field( $request->get_param( 'wpp_phone' ) ) );
+            update_option( 'acro_wpp_cta', sanitize_text_field( $request->get_param( 'wpp_cta' ) ) );
+            update_option( 'acro_wpp_msg', sanitize_textarea_field( $request->get_param( 'wpp_msg' ) ) );
+        }
+
+        if ( $request->has_param( 'whitelabel_logo' ) ) {
+            update_option( 'acro_whitelabel_logo', esc_url_raw( $request->get_param( 'whitelabel_logo' ) ) );
+        }
+        if ( $request->has_param( 'theme_mode' ) ) {
+            update_option( 'acro_theme_mode', sanitize_text_field( $request->get_param( 'theme_mode' ) ) );
+        }
+
+        if ( $request->has_param( 'permissions' ) ) {
+            $permissions = $request->get_param( 'permissions' );
+            $clean_perms = array();
+            foreach ($permissions as $role => $data) {
+                if (isset($data['access']) && is_array($data['access'])) {
+                    $clean_perms[$role] = array(
+                        'label' => sanitize_text_field($data['label']),
+                        'access' => array_map('boolval', $data['access'])
+                    );
+                }
+            }
+            update_option( 'acro_user_permissions', $clean_perms );
+        }
+
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function create_client( WP_REST_Request $request ) {
+        global $wpdb;
+        $name = sanitize_text_field( $request->get_param( 'name' ) );
+        $email = sanitize_email( $request->get_param( 'email' ) );
+        $phone = sanitize_text_field( $request->get_param( 'phone' ) );
+        $company = sanitize_text_field( $request->get_param( 'company' ) );
+        $role_title = sanitize_text_field( $request->get_param( 'role_title' ) );
+        $segment = sanitize_text_field( $request->get_param( 'segment' ) );
+
+        $wpdb->insert($wpdb->prefix . 'acro_clients', array(
+            'name' => $name, 'email' => $email, 'phone' => $phone, 'company' => $company, 
+            'role_title' => $role_title, 'segment' => $segment, 'created_at' => current_time('mysql')
+        ));
+        $client_id = $wpdb->insert_id;
+
+        $wpdb->insert($wpdb->prefix . 'acro_leads', array(
+            'client_id' => $client_id,
+            'status' => 'lead_captado',
+            'temperature' => sanitize_text_field($request->get_param('temperature')) ?: 'morno',
+            'value' => floatval($request->get_param('value')),
+            'project_type' => sanitize_text_field($request->get_param('project_type')),
+            'tech_stack' => sanitize_text_field($request->get_param('tech_stack')),
+            'estimated_hours' => intval($request->get_param('estimated_hours')),
+            'project_desc' => sanitize_textarea_field($request->get_param('project_desc')),
+            'created_at' => current_time('mysql')
+        ));
+
+        return rest_ensure_response( array( 'success' => true, 'id' => $client_id ) );
+    }
+
+    public function update_client( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = $request->get_param( 'id' );
+        
+        $client_data = array();
+        if($request->has_param('name')) $client_data['name'] = sanitize_text_field($request->get_param('name'));
+        if($request->has_param('email')) $client_data['email'] = sanitize_email($request->get_param('email'));
+        if($request->has_param('phone')) $client_data['phone'] = sanitize_text_field($request->get_param('phone'));
+        if($request->has_param('company')) $client_data['company'] = sanitize_text_field($request->get_param('company'));
+        if($request->has_param('role_title')) $client_data['role_title'] = sanitize_text_field($request->get_param('role_title'));
+        if($request->has_param('segment')) $client_data['segment'] = sanitize_text_field($request->get_param('segment'));
+        
+        if(!empty($client_data)) {
+            $wpdb->update($wpdb->prefix . 'acro_clients', $client_data, array('id' => $id));
+        }
+
+        // Update lead associated with this client
+        $lead = $wpdb->get_row($wpdb->prepare("SELECT id FROM {$wpdb->prefix}acro_leads WHERE client_id = %d LIMIT 1", $id));
+        if($lead) {
+            $lead_data = array('updated_at' => current_time('mysql'));
+            if($request->has_param('value')) $lead_data['value'] = floatval($request->get_param('value'));
+            if($request->has_param('temperature')) $lead_data['temperature'] = sanitize_text_field($request->get_param('temperature'));
+            if($request->has_param('project_type')) $lead_data['project_type'] = sanitize_text_field($request->get_param('project_type'));
+            if($request->has_param('tech_stack')) $lead_data['tech_stack'] = sanitize_text_field($request->get_param('tech_stack'));
+            if($request->has_param('estimated_hours')) $lead_data['estimated_hours'] = intval($request->get_param('estimated_hours'));
+            if($request->has_param('project_desc')) $lead_data['project_desc'] = sanitize_textarea_field($request->get_param('project_desc'));
+            
+            $wpdb->update($wpdb->prefix . 'acro_leads', $lead_data, array('id' => $lead->id));
+        }
+
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function save_license( WP_REST_Request $request ) {
+        $license_manager = new AcroCRM_License();
+        $key = sanitize_text_field( $request->get_param( 'license_key' ) );
+        $activated = $license_manager->activate( $key );
+        return rest_ensure_response( array( 'success' => $activated, 'status' => $activated ? 'active' : 'expired' ) );
+    }
+
+    public function revoke_license( WP_REST_Request $request ) {
+        $license_manager = new AcroCRM_License();
+        $license_manager->deactivate();
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function get_reports( WP_REST_Request $request ) {
+        global $wpdb;
+        $table_leads = $wpdb->prefix . 'acro_leads';
+        $table_clients = $wpdb->prefix . 'acro_clients';
+        
+        $stats = $wpdb->get_results("
+            SELECT status, COUNT(*) as qty, SUM(value) as total_value
+            FROM $table_leads
+            GROUP BY status
+        ");
+
+        $channel_stats = $wpdb->get_results("
+            SELECT channel, COUNT(*) as qty, SUM(value) as total_value
+            FROM $table_leads
+            GROUP BY channel
+            ORDER BY qty DESC
+        ");
+
+        $activity_stats_raw = $wpdb->get_results("
+            SELECT is_active, COUNT(*) as qty
+            FROM $table_leads
+            GROUP BY is_active
+        ", OBJECT_K);
+        
+        $activity_stats = array(
+            'active'   => isset($activity_stats_raw[1]) ? (int)$activity_stats_raw[1]->qty : 0,
+            'inactive' => isset($activity_stats_raw[0]) ? (int)$activity_stats_raw[0]->qty : 0,
+        );
+
+        $history = $wpdb->get_results("
+            SELECT DATE_FORMAT(created_at, '%M') as month, COUNT(*) as qty
+            FROM $table_leads
+            GROUP BY 1
+            ORDER BY MIN(created_at) DESC
+            LIMIT 6
+        ");
+
+        $temperature_stats = $wpdb->get_results("
+            SELECT temperature, COUNT(*) as qty, SUM(value) as total_value
+            FROM $table_leads
+            GROUP BY temperature
+            ORDER BY qty DESC
+        ");
+
+        $segment_stats = $wpdb->get_results("
+            SELECT segment, COUNT(*) as qty
+            FROM $table_clients
+            WHERE segment != ''
+            GROUP BY segment
+            ORDER BY qty DESC
+            LIMIT 5
+        ");
+
+        $project_type_stats = $wpdb->get_results("
+            SELECT project_type, COUNT(*) as qty
+            FROM $table_leads
+            WHERE project_type != ''
+            GROUP BY project_type
+            ORDER BY qty DESC
+            LIMIT 5
+        ");
+
+        return rest_ensure_response( array(
+            'by_status'       => $stats,
+            'by_channel'      => $channel_stats,
+            'by_temperature'  => $temperature_stats,
+            'by_segment'      => $segment_stats,
+            'by_project_type' => $project_type_stats,
+            'history'         => array_reverse($history),
+            'activity'        => $activity_stats,
+            'generated_at'    => date('d/m/Y H:i'),
+            'total_value'     => array_sum(array_column($stats, 'total_value'))
+        ));
+    }
+
+    public function get_reminders( WP_REST_Request $request ) {
+        global $wpdb;
+        $query = "
+            SELECT r.*, c.name, c.phone 
+            FROM {$wpdb->prefix}acro_reminders r
+            INNER JOIN {$wpdb->prefix}acro_clients c ON r.client_id = c.id
+            WHERE r.status = 'pending'
+            ORDER BY r.remind_at ASC
+        ";
+        $results = $wpdb->get_results( $query, ARRAY_A );
+        return rest_ensure_response( $results ?: array() );
+    }
+
+    public function get_client_reminders( WP_REST_Request $request ) {
+        global $wpdb;
+        $client_id = $request->get_param( 'id' );
+        $results = $wpdb->get_results( $wpdb->prepare("
+            SELECT id, client_id, text_desc, remind_at, status, created_at
+            FROM {$wpdb->prefix}acro_reminders
+            WHERE client_id = %d AND status = 'pending'
+            ORDER BY remind_at ASC
+        ", $client_id), ARRAY_A );
+        return rest_ensure_response( $results ?: array() );
+    }
+
+    public function update_reminder( WP_REST_Request $request ) {
+        global $wpdb;
+        $id       = $request->get_param( 'id' );
+        $text_desc = sanitize_text_field( $request->get_param( 'text_desc' ) );
+        $remind_at = sanitize_text_field( $request->get_param( 'remind_at' ) );
+        $data = array();
+        if ( $text_desc ) $data['text_desc'] = $text_desc;
+        if ( $remind_at ) $data['remind_at'] = date('Y-m-d H:i:s', strtotime($remind_at));
+        if ( empty($data) ) return new WP_Error( 'no_data', 'Nenhum dado para atualizar.', array('status' => 400) );
+        $wpdb->update( $wpdb->prefix . 'acro_reminders', $data, array( 'id' => $id ) );
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function create_reminder( WP_REST_Request $request ) {
+        global $wpdb;
+        $client_id = $request->get_param( 'id' );
+        $text_desc = sanitize_text_field( $request->get_param( 'text_desc' ) );
+        $remind_at = $request->get_param( 'remind_at' ); 
+        if( empty($client_id) || empty($text_desc) || empty($remind_at) ) {
+            return new WP_Error( 'invalid_data', 'Dados incompletos.', array('status' => 400) );
+        }
+        $formatted_date = date('Y-m-d H:i:s', strtotime($remind_at));
+        $wpdb->insert(
+            $wpdb->prefix . 'acro_reminders',
+            array(
+                'client_id' => intval($client_id),
+                'remind_at' => $formatted_date,
+                'text_desc' => $text_desc,
+                'status'    => 'pending'
+            )
+        );
+        return rest_ensure_response( array( 'success' => true, 'id' => $wpdb->insert_id ) );
+    }
+
+    public function update_reminder_status( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = $request->get_param( 'id' );
+        $status = sanitize_text_field( $request->get_param( 'status' ) );
+        $new_time = sanitize_text_field( $request->get_param( 'new_time' ) );
+        $data = array( 'status' => $status );
+        if( $status === 'snoozed' && $new_time ) {
+            $data['status'] = 'pending';
+            $data['remind_at'] = $new_time;
+        }
+        $wpdb->update( $wpdb->prefix . 'acro_reminders', $data, array( 'id' => $id ) );
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function get_client_timeline( WP_REST_Request $request ) {
+        global $wpdb;
+        $client_id = $request->get_param( 'id' );
+        $results = $wpdb->get_results( $wpdb->prepare("
+            SELECT id, client_id, type as interaction_type, content as description, author_id, created_at 
+            FROM {$wpdb->prefix}acro_timeline
+            WHERE client_id = %d
+            ORDER BY created_at DESC
+        ", $client_id), ARRAY_A );
+        return rest_ensure_response( $results );
+    }
+
+    public function add_client_timeline( WP_REST_Request $request ) {
+        global $wpdb;
+        $client_id = $request->get_param( 'id' );
+        $type = sanitize_text_field( $request->get_param( 'type' ) ) ?: 'nota';
+        $description = wp_kses_post( $request->get_param( 'description' ) ); 
+        if( empty($description) ) return new WP_Error( 'empty_desc', 'A observação não pode ser vazia.', array('status' => 400) );
+        $wpdb->insert(
+            $wpdb->prefix . 'acro_timeline',
+            array(
+                'client_id' => $client_id,
+                'type' => $type,
+                'content' => $description,
+                'author_id' => get_current_user_id()
+            )
+        );
+        $wpdb->update( $wpdb->prefix . 'acro_leads', array( 'updated_at' => current_time('mysql') ), array( 'client_id' => $client_id ) );
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function get_clients( WP_REST_Request $request ) {
+        global $wpdb;
+        $table_clients = $wpdb->prefix . 'acro_clients';
+        $table_leads   = $wpdb->prefix . 'acro_leads';
+
+        $page = (int) $request->get_param('page') ?: 1;
+        $per_page = (int) $request->get_param('per_page') ?: 10;
+        $search = $request->get_param('search') ?: '';
+        $offset = ($page - 1) * $per_page;
+
+        $where = "WHERE 1=1";
+        if ( !empty($search) ) {
+            $search_val = $wpdb->esc_like($search);
+            $where .= $wpdb->prepare( " AND (c.name LIKE %s OR c.email LIKE %s OR c.company LIKE %s)", "%$search_val%", "%$search_val%", "%$search_val%" );
+        }
+
+        $total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_clients c $where");
+        $results = $wpdb->get_results($wpdb->prepare("
+            SELECT c.*, l.id as lead_id, l.status as current_status, l.value as lead_value, l.is_active, 
+                   l.project_type, l.tech_stack, l.estimated_hours, l.project_desc, l.temperature
+            FROM $table_clients c
+            LEFT JOIN $table_leads l ON c.id = l.client_id
+            $where
+            GROUP BY c.id
+            ORDER BY c.created_at DESC
+            LIMIT %d OFFSET %d
+        ", $per_page, $offset), ARRAY_A);
+
+        return rest_ensure_response( array(
+            'clients' => $results,
+            'total' => (int)$total_items,
+            'total_pages' => ceil($total_items / $per_page)
+        ));
+    }
+
+    public function get_leads( WP_REST_Request $request ) {
+        global $wpdb;
+        $table_leads = $wpdb->prefix . 'acro_leads';
+        $table_clients = $wpdb->prefix . 'acro_clients';
+
+        $results = $wpdb->get_results("
+            SELECT l.*, c.name, c.phone, c.email, c.company
+            FROM $table_leads l
+            LEFT JOIN $table_clients c ON l.client_id = c.id
+            ORDER BY l.updated_at DESC
+        ", ARRAY_A);
+
+        $kanban_data = array(
+            'captacao' => array(
+                'lead_captado' => array(),
+                'contato_realizado' => array(),
+                'qualificado' => array()
+            ),
+            'comercial' => array(
+                'proposta_enviada' => array(),
+                'reuniao_demo' => array(),
+                'em_negociacao' => array()
+            ),
+            'fechamento' => array(
+                'contrato_aceito' => array(),
+                'desenvolvimento' => array(),
+                'projeto_entregue' => array()
+            ),
+            'perdidos' => array(
+                'perdido' => array()
+            )
+        );
+
+        foreach($results as $row) {
+            $status = $row['status'];
+            $formattedLead = array(
+                'id' => (string)$row['id'],
+                'client_id' => (string)$row['client_id'],
+                'name' => $row['name'] ?: 'Sem Nome',
+                'company' => $row['company'],
+                'phone' => $row['phone'],
+                'email' => $row['email'],
+                'value' => (float)$row['value'],
+                'temperature' => $row['temperature'],
+                'project_type' => $row['project_type'],
+                'tech_stack' => $row['tech_stack'],
+                'estimated_hours' => $row['estimated_hours'],
+                'status_slug' => $status,
+                'is_active' => (int)$row['is_active'],
+                'created_at' => $row['created_at'],
+                'updated_at' => $row['updated_at']
+            );
+
+            $found = false;
+            foreach(['captacao','comercial','fechamento','perdidos'] as $funil) {
+                if(isset($kanban_data[$funil][$status])) {
+                    $kanban_data[$funil][$status][] = $formattedLead;
+                    $found = true;
+                    break;
+                }
+            }
+            if(!$found) $kanban_data['captacao']['lead_captado'][] = $formattedLead;
+        }
+
+        return rest_ensure_response( $kanban_data );
+    }
+
+    public function update_lead_status( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = $request->get_param( 'id' );
+        $new_status = sanitize_text_field( $request->get_param( 'status' ) );
+        $wpdb->update( $wpdb->prefix . 'acro_leads', array( 'status' => $new_status, 'updated_at' => current_time('mysql') ), array( 'id' => $id ) );
+        
+        $lead = $wpdb->get_row($wpdb->prepare("SELECT client_id FROM {$wpdb->prefix}acro_leads WHERE id = %d", $id));
+        if($lead) {
+            $wpdb->insert($wpdb->prefix . 'acro_timeline', array(
+                'client_id' => $lead->client_id,
+                'type' => 'log',
+                'content' => "🎯 Mudança de Estágio: " . strtoupper(str_replace('_', ' ', $new_status)),
+                'author_id' => get_current_user_id()
+            ));
+        }
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function create_lead( WP_REST_Request $request ) {
+        global $wpdb;
+        $name = sanitize_text_field( $request->get_param( 'name' ) );
+        $email = sanitize_email( $request->get_param( 'email' ) );
+        $phone = sanitize_text_field( $request->get_param( 'phone' ) );
+        $company = sanitize_text_field( $request->get_param( 'company' ) );
+        $role_title = sanitize_text_field( $request->get_param( 'role_title' ) );
+        $segment = sanitize_text_field( $request->get_param( 'segment' ) );
+        
+        $wpdb->insert($wpdb->prefix . 'acro_clients', array(
+            'name' => $name, 'email' => $email, 'phone' => $phone, 'company' => $company, 'role_title' => $role_title, 'segment' => $segment, 'created_at' => current_time('mysql')
+        ));
+        $client_id = $wpdb->insert_id;
+
+        $wpdb->insert($wpdb->prefix . 'acro_leads', array(
+            'client_id' => $client_id,
+            'status' => sanitize_text_field($request->get_param('status')) ?: 'lead_captado',
+            'temperature' => sanitize_text_field($request->get_param('temperature')) ?: 'morno',
+            'value' => floatval($request->get_param('value')),
+            'channel' => sanitize_text_field($request->get_param('channel')) ?: 'Direto',
+            'project_type' => sanitize_text_field($request->get_param('project_type')),
+            'tech_stack' => sanitize_text_field($request->get_param('tech_stack')),
+            'estimated_hours' => intval($request->get_param('estimated_hours')),
+            'project_desc' => sanitize_textarea_field($request->get_param('project_desc')),
+            'created_at' => current_time('mysql')
+        ));
+
+        self::send_lead_notification(array('name' => $name, 'phone' => $phone, 'email' => $email, 'company' => $company));
+        return rest_ensure_response( array( 'success' => true, 'lead_id' => $wpdb->insert_id ) );
+    }
+
+    public function update_lead( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = $request->get_param( 'id' );
+        $lead = $wpdb->get_row($wpdb->prepare("SELECT client_id FROM {$wpdb->prefix}acro_leads WHERE id = %d", $id));
+        if(!$lead) return new WP_Error('not_found', 'Lead não encontrado', array('status' => 404));
+
+        $client_data = array();
+        if($request->has_param('name')) $client_data['name'] = sanitize_text_field($request->get_param('name'));
+        if($request->has_param('email')) $client_data['email'] = sanitize_email($request->get_param('email'));
+        if($request->has_param('phone')) $client_data['phone'] = sanitize_text_field($request->get_param('phone'));
+        if($request->has_param('company')) $client_data['company'] = sanitize_text_field($request->get_param('company'));
+        if(!empty($client_data)) $wpdb->update($wpdb->prefix . 'acro_clients', $client_data, array('id' => $lead->client_id));
+
+        $lead_data = array('updated_at' => current_time('mysql'));
+        if($request->has_param('value')) $lead_data['value'] = floatval($request->get_param('value'));
+        if($request->has_param('temperature')) $lead_data['temperature'] = sanitize_text_field($request->get_param('temperature'));
+        if($request->has_param('project_type')) $lead_data['project_type'] = sanitize_text_field($request->get_param('project_type'));
+        if($request->has_param('tech_stack')) $lead_data['tech_stack'] = sanitize_text_field($request->get_param('tech_stack'));
+        if($request->has_param('estimated_hours')) $lead_data['estimated_hours'] = intval($request->get_param('estimated_hours'));
+        if($request->has_param('project_desc')) $lead_data['project_desc'] = sanitize_textarea_field($request->get_param('project_desc'));
+        
+        $wpdb->update($wpdb->prefix . 'acro_leads', $lead_data, array('id' => $id));
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function delete_lead( WP_REST_Request $request ) {
+        global $wpdb;
+        $wpdb->delete($wpdb->prefix . 'acro_leads', array('id' => $request->get_param('id')));
+        return rest_ensure_response( array( 'success' => true ) );
+    }
+
+    public function get_lead( WP_REST_Request $request ) {
+        global $wpdb;
+        $row = $wpdb->get_row($wpdb->prepare("
+            SELECT l.*, c.name, c.email, c.phone, c.company, c.role_title, c.segment, c.notes as client_notes
+            FROM {$wpdb->prefix}acro_leads l
+            INNER JOIN {$wpdb->prefix}acro_clients c ON l.client_id = c.id
+            WHERE l.id = %d
+        ", $request->get_param('id')), ARRAY_A);
+        return $row ? rest_ensure_response($row) : new WP_Error('not_found', 'Lead não encontrado', array('status' => 404));
+    }
+
+    public function get_acro_users() {
+        $users = get_users(array('role__in' => array('administrator', 'acro_manager', 'acro_dev')));
+        $res = array();
+        foreach($users as $u) {
+            $res[] = array('id' => $u->ID, 'name' => $u->display_name, 'email' => $u->user_email, 'role' => reset($u->roles), 'avatar' => get_avatar_url($u->ID));
+        }
+        return rest_ensure_response($res);
+    }
+
+    public function create_acro_user( WP_REST_Request $request ) {
+        $id = wp_insert_user(array(
+            'user_login' => $request->get_param('email'), 'user_email' => $request->get_param('email'), 'user_pass' => $request->get_param('password'), 'display_name' => $request->get_param('name'), 'role' => $request->get_param('role')
+        ));
+        return is_wp_error($id) ? $id : rest_ensure_response(array('success' => true, 'id' => $id));
+    }
+
+    public function update_acro_user( WP_REST_Request $request ) {
+        $id = $request->get_param('id');
+        $user_data = array('ID' => $id);
+        
+        if($request->has_param('name')) $user_data['display_name'] = sanitize_text_field($request->get_param('name'));
+        if($request->get_param('password')) $user_data['user_pass'] = $request->get_param('password');
+        
+        $updated = wp_update_user($user_data);
+        if(is_wp_error($updated)) return $updated;
+        
+        if($request->has_param('role')) {
+            $u = get_userdata($id);
+            if($u) $u->set_role($request->get_param('role'));
+        }
+        
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function delete_acro_user( WP_REST_Request $request ) {
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        wp_delete_user($request->get_param('id'));
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function update_user_password( WP_REST_Request $request ) {
+        wp_set_password($request->get_param('password'), $request->get_param('id'));
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function export_clients() {
+        global $wpdb;
+        $results = $wpdb->get_results("SELECT c.*, l.status, l.value FROM {$wpdb->prefix}acro_clients c LEFT JOIN {$wpdb->prefix}acro_leads l ON c.id = l.client_id", ARRAY_A);
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment; filename=acrocrm-clients.csv');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, array('Nome', 'Email', 'Telefone', 'Empresa', 'Cargo', 'Segmento', 'Status', 'Valor'));
+        foreach($results as $r) fputcsv($out, array($r['name'], $r['email'], $r['phone'], $r['company'], $r['role_title'], $r['segment'], $r['status'], $r['value']));
+        fclose($out);
+        exit;
+    }
+
+    public function public_capture( WP_REST_Request $request ) {
+        global $wpdb;
+        
+        // Honeypot Check (Anti-Spam)
+        if ( ! empty($request->get_param('acro_hp_field')) ) {
+            return new WP_Error('spam_detected', 'Bot detected', array('status' => 403));
+        }
+
+        $name = sanitize_text_field($request->get_param('name') ?: 'Interessado Site');
+        $wpdb->insert($wpdb->prefix . 'acro_clients', array('name' => $name, 'phone' => sanitize_text_field($request->get_param('phone')), 'created_at' => current_time('mysql')));
+        $cid = $wpdb->insert_id;
+        $wpdb->insert($wpdb->prefix . 'acro_leads', array('client_id' => $cid, 'status' => 'lead_captado', 'project_desc' => sanitize_text_field($request->get_param('message')), 'channel' => 'Website', 'created_at' => current_time('mysql')));
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public static function send_lead_notification( $data ) {
+        $to = get_option( 'admin_email' );
+        $subject = '🚀 Novo Lead TI: ' . $data['name'];
+        $msg = "Novo lead captado:\n\nNome: {$data['name']}\nEmail: {$data['email']}\nEmpresa: {$data['company']}\nTelefone: {$data['phone']}\n\nVer no Painel: " . admin_url('admin.php?page=acrocrm-dashboard');
+        wp_mail( $to, $subject, $msg );
+    }
+}

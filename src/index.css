@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+#acrocrm-react-root {
+  font-family: 'Inter', sans-serif;
+  background-color: transparent;
+  @apply text-slate-800 min-h-screen;
+}
+
+#acrocrm-react-root input, 
+#acrocrm-react-root select, 
+#acrocrm-react-root textarea {
+  background-clip: padding-box;
+}
+
+/* Remove default WP and browser styles that cause white boxes */
+#acrocrm-react-root input:not([type="submit"]):not([type="button"]),
+#acrocrm-react-root textarea,
+#acrocrm-react-root select {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+#acrocrm-react-root input:focus,
+#acrocrm-react-root textarea:focus,
+#acrocrm-react-root select:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dark #acrocrm-react-root input,
+.dark #acrocrm-react-root textarea,
+.dark #acrocrm-react-root select {
+  color: #ffffff !important;
+}
+
+/* Sincroniza o fundo do WP Admin com o tema do CRM */
+body.acro-theme-light,
+body.acro-theme-light #wpcontent,
+body.acro-theme-light #wpbody,
+body.acro-theme-light #wpbody-content {
+  background-color: #f1f5f9 !important;
+}
+body.acro-theme-dark,
+body.acro-theme-dark #wpcontent,
+body.acro-theme-dark #wpbody,
+body.acro-theme-dark #wpbody-content {
+  background-color: #020617 !important;
+}
+
+/* Reset focus ring do WP Admin em elementos draggáveis */
+#acrocrm-react-root [role="button"]:focus,
+#acrocrm-react-root [tabindex]:focus,
+#acrocrm-react-root [tabindex="0"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(203, 213, 225, 0.5);
+  border-radius: 20px;
+}
+
+@media print {
+  #adminmenuback, #adminmenuwrap, #wpadminbar, #wpfooter, .update-nag, .notice { display: none !important; }
+  #wpcontent, #wpbody-content { margin-left: 0 !important; padding: 0 !important; }
+  body, #acrocrm-react-root { background: #fff !important; padding: 0 !important; transform: scale(0.95); transform-origin: top left; width: 105.2% !important; }
+  .print\:hidden { display: none !important; }
+  @page { margin: 1cm; size: auto; }
+}
+
+#acrocrm-react-root input[type="number"]::-webkit-inner-spin-button, 
+#acrocrm-react-root input[type="number"]::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+#acrocrm-react-root input[type="number"] { 
+  -moz-appearance: textfield; 
+  appearance: none;
+}
+
+@keyframes pulseHighlight {
+  0%   { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); transform: scale(1); }
+  50%  { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); transform: scale(1.02); }
+  100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); transform: scale(1); }
+}
+
+.elite-highlight {
+  animation: pulseHighlight 1s ease-in-out infinite;
+  border-color: #4f46e5 !important;
+  z-index: 50 !important;
+  position: relative;
+}
