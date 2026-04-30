@@ -3,7 +3,7 @@
  * Plugin Name: AcroCRM
  * Plugin URI: https://acromidia.com.br
  * Description: CRM Kanban Profissional para empresas de TI e Desenvolvimento de Software. Dashboard gerencial, gestão de leads, notificações push e relatórios via React. Integrado com AcroLicense.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Acromidia / Alailson Nascimento
  * Author URI: https://acromidia.com.br
  * Text Domain: wp-acro-crm
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ACROCRM_VERSION', '1.0.0');
+define('ACROCRM_VERSION', '1.0.1');
 define('ACROCRM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('ACROCRM_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -252,16 +252,6 @@ function acrocrm_frontend_assets() {
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce'    => wp_create_nonce('acrocrm_nonce')
     ));
-
-    if (is_admin()) {
-        // Media Uploader para telas admin
-        if (function_exists('get_current_screen')) {
-            $screen = get_current_screen();
-            if ($screen && strpos($screen->id, 'acrocrm') !== false) {
-                wp_enqueue_media();
-            }
-        }
-    }
 }
 add_action('wp_enqueue_scripts', 'acrocrm_frontend_assets');
 add_action('admin_enqueue_scripts', 'acrocrm_frontend_assets');

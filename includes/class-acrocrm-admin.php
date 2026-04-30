@@ -160,7 +160,6 @@ class AcroCRM_Admin {
 
     public function enqueue_assets($hook) {
         if( strpos($hook, 'acrocrm') !== false ) {
-            wp_enqueue_media();
             
             wp_enqueue_script(
                 'acrocrm-app-js',
@@ -180,11 +179,15 @@ class AcroCRM_Admin {
                 'nonce'    => wp_create_nonce( 'wp_rest' ),
                 'license'  => $license_manager->get_license_data(),
                 'theme'    => get_option('acro_theme_mode', 'dark'),
+                'whitelabel_logo' => get_option('acro_whitelabel_logo', ''),
                 'userRole' => $user_role,
                 'userName' => $current_user->display_name,
                 'userEmail'=> $current_user->user_email,
                 'userAvatar'=> get_avatar_url($current_user->ID),
-                'logoutUrl' => wp_logout_url( admin_url( 'admin.php?page=acrocrm-dashboard' ) )
+                'logoutUrl' => wp_logout_url( admin_url( 'admin.php?page=acrocrm-dashboard' ) ),
+                'settings'  => array(
+                    'project_types' => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') )
+                )
             ));
             
             wp_enqueue_style(

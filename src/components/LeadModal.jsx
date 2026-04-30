@@ -25,11 +25,26 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      loadProjectTypes();
     } else {
       document.body.style.overflow = 'unset';
     }
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
+
+  const loadProjectTypes = async () => {
+    try {
+      const res = await fetch(`${window.AcroCRMData.apiUrl}/settings`, {
+        headers: { 'X-WP-Nonce': window.AcroCRMData.nonce }
+      });
+      const data = await res.json();
+      if (data.project_types) {
+        setProjectTypes(data.project_types);
+      }
+    } catch (e) {
+      console.error("Erro ao carregar tipos de projeto:", e);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -59,21 +74,6 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
     setFormData(f => ({ ...f, [field]: val }));
   };
 
-  const handleAddProjectType = async () => {
-    const val = formData.project_type;
-    if (val && !projectTypes.includes(val)) {
-        const updated = [...projectTypes, val];
-        setProjectTypes(updated);
-        try {
-            await fetch(`${window.AcroCRMData.apiUrl}/settings`, {
-                method: 'POST',
-                headers: { 'X-WP-Nonce': window.AcroCRMData.nonce, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...window.AcroCRMData.settings, project_types: updated })
-            });
-            window.AcroCRMData.settings.project_types = updated;
-        } catch (e) {}
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -133,15 +133,10 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <IconField label="Tipo de Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
-              <div className="flex-1 flex items-center pr-2">
-                <input list="project-types-list" value={formData.project_type} onChange={e => set('project_type', e.target.value)} placeholder="Tipo..." className={INPUT_INNER} style={WP_RESET} />
-                <datalist id="project-types-list">
-                  {projectTypes.map(t => <option key={t} value={t} />)}
-                </datalist>
-                <button type="button" onClick={handleAddProjectType} title="Cadastrar novo tipo" className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center hover:bg-black transition-colors">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
-                </button>
-              </div>
+              <select value={formData.project_type} onChange={e => set('project_type', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
+                <option value="">Selecione o Tipo...</option>
+                {projectTypes.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
             </IconField>
             <IconField label="Valor Estimado" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>}>
               <input type="text" value={formData.value} onChange={e => set('value', e.target.value)} placeholder="R$ 0,00" className={INPUT_INNER} style={WP_RESET} />

@@ -212,11 +212,16 @@ class AcroCRM_API {
             'permission_callback' => array( $this, 'check_permission' ),
         ));
 
-        // POST /wp-json/acrocrm/v1/public/capture
         register_rest_route( $this->namespace, '/public/capture', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'public_capture' ),
             'permission_callback' => '__return_true',
+        ));
+
+        register_rest_route( $this->namespace, '/settings/logo', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'upload_logo' ),
+            'permission_callback' => array( $this, 'check_permission' ),
         ));
     }
 
@@ -267,6 +272,7 @@ class AcroCRM_API {
             'wpp_msg'    => get_option( 'acro_wpp_msg', 'Olá, vi o site e gostaria de um orçamento para meu projeto:' ),
             'whitelabel_logo' => get_option( 'acro_whitelabel_logo', '' ),
             'theme_mode'      => get_option( 'acro_theme_mode', 'dark' ),
+            'project_types'   => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') ),
             'permissions' => $permissions
         );
         return rest_ensure_response( $settings );
@@ -285,6 +291,12 @@ class AcroCRM_API {
         }
         if ( $request->has_param( 'theme_mode' ) ) {
             update_option( 'acro_theme_mode', sanitize_text_field( $request->get_param( 'theme_mode' ) ) );
+        }
+        if ( $request->has_param( 'project_types' ) ) {
+            $types = $request->get_param( 'project_types' );
+            if ( is_array( $types ) ) {
+                update_option( 'acro_project_types', array_map( 'sanitize_text_field', $types ) );
+            }
         }
 
         if ( $request->has_param( 'permissions' ) ) {
@@ -822,6 +834,30 @@ class AcroCRM_API {
         $cid = $wpdb->insert_id;
         $wpdb->insert($wpdb->prefix . 'acro_leads', array('client_id' => $cid, 'status' => 'lead_captado', 'project_desc' => sanitize_text_field($request->get_param('message')), 'channel' => 'Website', 'created_at' => current_time('mysql')));
         return rest_ensure_response(array('success' => true));
+    }
+
+    public function upload_logo( WP_REST_Request $request ) {
+        if ( ! function_exists( 'wp_handle_upload' ) ) {
+            require_once( ABSPATH . 'wp-admin/includes/file.php' );
+        }
+
+        $files = $request->get_file_params();
+        if ( empty( $files['logo'] ) ) {
+            return new WP_Error( 'no_file', 'Nenhum arquivo enviado.', array( 'status' => 400 ) );
+        }
+
+        $upload = wp_handle_upload( $files['logo'], array( 'test_form' => false ) );
+
+        if ( ! empty( $upload['error'] ) ) {
+            return new WP_Error( 'upload_error', $upload['error'], array( 'status' => 500 ) );
+        }
+
+        update_option( 'acro_whitelabel_logo', $upload['url'] );
+
+        return rest_ensure_response( array(
+            'success' => true,
+            'url'     => $upload['url']
+        ));
     }
 
     public static function send_lead_notification( $data ) {
