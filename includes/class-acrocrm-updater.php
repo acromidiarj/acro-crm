@@ -42,10 +42,21 @@ class AcroCRM_Updater {
             'plugin' => 'wp-acro-crm', 'version' => $this->version
         ), $this->api_url . '/update/check');
 
-        $request = wp_remote_get($url, array('timeout' => 15, 'sslverify' => true));
-        if (is_wp_error($request)) return false;
+        error_log("AcroCRM Updater: Verificando em $url");
 
-        $data = json_decode(wp_remote_retrieve_body($request));
+        $request = wp_remote_get($url, array('timeout' => 20, 'sslverify' => false));
+        
+        if (is_wp_error($request)) {
+            error_log("AcroCRM Updater Error: " . $request->get_error_message());
+            return false;
+        }
+
+        $code = wp_remote_retrieve_response_code($request);
+        $body = wp_remote_retrieve_body($request);
+        
+        error_log("AcroCRM Updater Response (Code $code): " . $body);
+
+        $data = json_decode($body);
         if ($data && isset($data->new_version)) {
             $obj = new stdClass();
             $obj->slug = dirname($this->plugin_slug);

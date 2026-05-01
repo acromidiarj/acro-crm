@@ -216,6 +216,8 @@ export const Configuracoes = () => {
         { id: 'settings', label: 'Configurações' }
     ];
 
+    const isReadOnly = !window.AcroCRMData?.license?.active;
+
     return (
         <div className="w-full flex flex-col h-full">
             <header className="mb-10 w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -232,12 +234,19 @@ export const Configuracoes = () => {
                 <div className="flex items-center gap-4">
                     {status && <div className={`px-6 py-3 rounded-full font-bold text-[11px] uppercase text-white animate-in fade-in zoom-in duration-300 ${status.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`}>{status.text}</div>}
                     {activeTab !== 'team' ? (
-                        <button onClick={handleSave} disabled={saving} className="bg-indigo-600 hover:bg-black text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl hover:shadow-indigo-500/20 active:scale-95">{saving ? 'SALVANDO...' : 'SALVAR AJUSTES'}</button>
+                        <button onClick={handleSave} disabled={saving || isReadOnly} className={`bg-indigo-600 text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl active:scale-95 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black hover:shadow-indigo-500/20'}`}>{saving ? 'SALVANDO...' : 'SALVAR AJUSTES'}</button>
                     ) : (
-                        <button onClick={() => { setEditingUser(null); setNewUser({ name: '', email: '', password: '', role: 'acro_dev' }); setIsUserModalOpen(true); }} className="bg-emerald-600 hover:bg-black text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl active:scale-95">NOVO MEMBRO</button>
+                        <button disabled={isReadOnly} onClick={() => { setEditingUser(null); setNewUser({ name: '', email: '', password: '', role: 'acro_dev' }); setIsUserModalOpen(true); }} className={`bg-emerald-600 text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl active:scale-95 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black'}`}>NOVO MEMBRO</button>
                     )}
                 </div>
             </header>
+
+            {isReadOnly && (
+                <div className="mb-8 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 px-6 py-4 rounded-[20px] text-[12px] font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    Sua licença está inativa. O sistema está operando em Modo Leitura.
+                </div>
+            )}
 
             <div className="flex flex-wrap gap-2 mb-8 bg-white dark:bg-slate-800/50 p-2 rounded-[28px] border border-slate-200 dark:border-slate-800 w-fit">
                 {[
@@ -277,20 +286,20 @@ export const Configuracoes = () => {
                                 <div>
                                     <label className="block text-[11px] font-black uppercase text-indigo-500 mb-3 ml-2">Número WhatsApp</label>
                                     <div className={INPUT_CONTAINER}>
-                                        <input type="text" value={settings.wpp_phone} onChange={e => setSettings({...settings, wpp_phone: maskPhone(e.target.value)})} placeholder="(00) 00000-0000" className={INPUT_INNER} style={WP_INPUT_RESET} />
+                                        <input type="text" value={settings.wpp_phone} onChange={e => setSettings({...settings, wpp_phone: maskPhone(e.target.value)})} placeholder="(00) 00000-0000" className={INPUT_INNER} style={WP_INPUT_RESET} disabled={isReadOnly} />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-black uppercase text-indigo-500 mb-3 ml-2">Texto do Botão (CTA)</label>
                                     <div className={INPUT_CONTAINER}>
-                                        <input type="text" value={settings.wpp_cta} onChange={e => setSettings({...settings, wpp_cta: e.target.value})} placeholder="Fale com a Equipe" className={INPUT_INNER} style={WP_INPUT_RESET} />
+                                        <input type="text" value={settings.wpp_cta} onChange={e => setSettings({...settings, wpp_cta: e.target.value})} placeholder="Fale com a Equipe" className={INPUT_INNER} style={WP_INPUT_RESET} disabled={isReadOnly} />
                                     </div>
                                 </div>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-black uppercase text-indigo-500 mb-3 ml-2">Mensagem Pré-definida</label>
                                 <div className={INPUT_CONTAINER}>
-                                    <textarea value={settings.wpp_msg} onChange={e => setSettings({...settings, wpp_msg: e.target.value})} rows="4" className={INPUT_INNER} style={WP_INPUT_RESET} placeholder="Olá, gostaria de saber mais..." />
+                                    <textarea value={settings.wpp_msg} onChange={e => setSettings({...settings, wpp_msg: e.target.value})} rows="4" className={INPUT_INNER} style={WP_INPUT_RESET} placeholder="Olá, gostaria de saber mais..." disabled={isReadOnly} />
                                 </div>
                             </div>
                         </div>
@@ -304,10 +313,10 @@ export const Configuracoes = () => {
                                 <h3 className="text-xl font-bold text-slate-800 dark:text-white">Templates de Mensagem</h3>
                                 <p className="text-[11px] text-slate-400 font-bold uppercase mt-1">Crie mensagens rápidas para enviar pelo WhatsApp</p>
                             </div>
-                            <button onClick={() => {
+                            <button disabled={isReadOnly} onClick={() => {
                                 const newTemplates = [...(settings.wpp_templates || []), { id: Date.now().toString(), title: '', message: '' }];
                                 setSettings({...settings, wpp_templates: newTemplates});
-                            }} className="bg-indigo-600 hover:bg-black text-white px-6 py-3 rounded-[20px] text-[11px] font-black uppercase transition-all shadow-md">
+                            }} className={`bg-indigo-600 text-white px-6 py-3 rounded-[20px] text-[11px] font-black uppercase transition-all shadow-md ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black'}`}>
                                 Adicionar Template
                             </button>
                         </div>
@@ -323,6 +332,7 @@ export const Configuracoes = () => {
                                         <div className="flex-1 mr-4">
                                             <input 
                                                 type="text" 
+                                                disabled={isReadOnly}
                                                 value={tpl.title} 
                                                 onChange={(e) => {
                                                     const newTpls = [...settings.wpp_templates];
@@ -334,11 +344,12 @@ export const Configuracoes = () => {
                                             />
                                         </div>
                                         <button 
+                                            disabled={isReadOnly}
                                             onClick={() => {
                                                 const newTpls = settings.wpp_templates.filter(t => t.id !== tpl.id);
                                                 setSettings({...settings, wpp_templates: newTpls});
                                             }}
-                                            className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-all"
+                                            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${isReadOnly ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-rose-50 dark:bg-rose-900/30 text-rose-500 hover:bg-rose-500 hover:text-white'}`}
                                             title="Excluir Template"
                                         >
                                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -346,6 +357,7 @@ export const Configuracoes = () => {
                                     </div>
                                     <div className={INPUT_CONTAINER}>
                                         <textarea 
+                                            disabled={isReadOnly}
                                             value={tpl.message} 
                                             onChange={(e) => {
                                                 const newTpls = [...settings.wpp_templates];
@@ -384,7 +396,7 @@ export const Configuracoes = () => {
                                     <div>
                                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-4">Escolha uma imagem para personalizar o seu CRM Elite.</p>
                                         <div className={INPUT_CONTAINER}>
-                                            <input type="text" value={settings.whitelabel_logo} onChange={e => setSettings({...settings, whitelabel_logo: e.target.value})} placeholder="URL do Logo..." className={INPUT_INNER} style={WP_INPUT_RESET} />
+                                            <input type="text" disabled={isReadOnly} value={settings.whitelabel_logo} onChange={e => setSettings({...settings, whitelabel_logo: e.target.value})} placeholder="URL do Logo..." className={INPUT_INNER} style={WP_INPUT_RESET} />
                                         </div>
                                     </div>
                                     
@@ -393,14 +405,15 @@ export const Configuracoes = () => {
                                         id="logo-upload" 
                                         className="hidden" 
                                         accept="image/*" 
+                                        disabled={isReadOnly}
                                         onChange={handleUploadLogo}
                                     />
                                     
                                     <button 
                                         type="button"
                                         onClick={() => document.getElementById('logo-upload').click()} 
-                                        disabled={saving}
-                                        className="w-full py-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-black uppercase text-[10px] tracking-widest hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm border-b-4 active:border-b-0 active:translate-y-1"
+                                        disabled={saving || isReadOnly}
+                                        className={`w-full py-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-black uppercase text-[10px] tracking-widest transition-all shadow-sm border-b-4 ${isReadOnly ? 'text-slate-400 opacity-50 cursor-not-allowed' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:border-b-0 active:translate-y-1'}`}
                                     >
                                         {saving ? 'ENVIANDO...' : 'SUBIR NOVO LOGO'}
                                     </button>
@@ -411,12 +424,12 @@ export const Configuracoes = () => {
                         <div className="space-y-6">
                             <label className="block text-[11px] font-black uppercase text-indigo-500 mb-3 ml-2">Visual do Sistema</label>
                             <div className="grid grid-cols-2 gap-4">
-                                <button onClick={() => setSettings({...settings, theme_mode: 'light'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${settings.theme_mode === 'light' ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
+                                <button disabled={isReadOnly} onClick={() => setSettings({...settings, theme_mode: 'light'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : ''} ${settings.theme_mode === 'light' ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
                                     <div className={`w-12 h-12 bg-white rounded-2xl shadow-md border border-slate-100 flex items-center justify-center ${settings.theme_mode === 'light' ? 'text-indigo-600' : 'text-slate-400'}`}>{Icons.light}</div>
                                     <span className={`text-[12px] font-black uppercase ${settings.theme_mode === 'light' ? 'text-indigo-600' : 'text-slate-400'}`}>Modo Claro</span>
                                     {settings.theme_mode === 'light' && <div className="absolute top-4 right-4 w-4 h-4 bg-indigo-500 rounded-full border-4 border-white shadow-sm"></div>}
                                 </button>
-                                <button onClick={() => setSettings({...settings, theme_mode: 'dark'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${settings.theme_mode === 'dark' ? 'border-indigo-500 bg-slate-800' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
+                                <button disabled={isReadOnly} onClick={() => setSettings({...settings, theme_mode: 'dark'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : ''} ${settings.theme_mode === 'dark' ? 'border-indigo-500 bg-slate-800' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
                                     <div className={`w-12 h-12 bg-slate-900 rounded-2xl shadow-xl border border-slate-800 flex items-center justify-center ${settings.theme_mode === 'dark' ? 'text-white' : 'text-slate-400'}`}>{Icons.dark}</div>
                                     <span className={`text-[12px] font-black uppercase ${settings.theme_mode === 'dark' ? 'text-white' : 'text-slate-400'}`}>Modo Escuro</span>
                                     {settings.theme_mode === 'dark' && <div className="absolute top-4 right-4 w-4 h-4 bg-indigo-500 rounded-full border-4 border-slate-900 shadow-sm"></div>}
@@ -445,9 +458,9 @@ export const Configuracoes = () => {
                                 
                                 <div className="space-y-4">
                                     {modules.map(m => (
-                                        <label key={m.id} className={`flex items-center justify-between p-5 rounded-[22px] cursor-pointer transition-all border ${settings.permissions[role].access[m.id] ? 'bg-white dark:bg-slate-900 border-indigo-100 dark:border-indigo-500/20 shadow-sm' : 'bg-transparent border-transparent opacity-60 hover:opacity-100'}`}>
+                                        <label key={m.id} className={`flex items-center justify-between p-5 rounded-[22px] transition-all border ${settings.permissions[role].access[m.id] ? 'bg-white dark:bg-slate-900 border-indigo-100 dark:border-indigo-500/20 shadow-sm' : 'bg-transparent border-transparent opacity-60 hover:opacity-100'} ${isReadOnly ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                             <span className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400">{m.label}</span>
-                                            <div onClick={() => handleTogglePermission(role, m.id)} className={`w-12 h-7 rounded-full p-1 transition-all flex items-center ${settings.permissions[role].access[m.id] ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                                            <div onClick={() => !isReadOnly && handleTogglePermission(role, m.id)} className={`w-12 h-7 rounded-full p-1 transition-all flex items-center ${settings.permissions[role].access[m.id] ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'}`}>
                                                 <div className={`w-5 h-5 bg-white rounded-full transition-all transform ${settings.permissions[role].access[m.id] ? 'translate-x-5' : ''}`}></div>
                                             </div>
                                         </label>
@@ -461,14 +474,14 @@ export const Configuracoes = () => {
                 {activeTab === 'project_types' && (
                     <div className="max-w-5xl space-y-10 animate-in fade-in duration-500">
                         <div className="flex gap-4 bg-slate-50 dark:bg-slate-800 p-2 rounded-[28px] border border-slate-100 dark:border-slate-800">
-                            <input type="text" id="new-project-type" placeholder="Ex: App de Delivery" className="flex-1 bg-transparent px-6 py-4 outline-none font-bold text-slate-700 dark:text-white placeholder:text-slate-400 border-none" style={{boxShadow: 'none'}} />
-                            <button onClick={() => {
+                            <input type="text" id="new-project-type" placeholder="Ex: App de Delivery" disabled={isReadOnly} className="flex-1 bg-transparent px-6 py-4 outline-none font-bold text-slate-700 dark:text-white placeholder:text-slate-400 border-none" style={{boxShadow: 'none'}} />
+                            <button disabled={isReadOnly} onClick={() => {
                                 const val = document.getElementById('new-project-type').value;
                                 if (val && !settings.project_types.includes(val)) {
                                     setSettings({...settings, project_types: [...settings.project_types, val]});
                                     document.getElementById('new-project-type').value = '';
                                 }
-                            }} className="bg-indigo-600 hover:bg-black text-white px-10 rounded-[22px] text-[11px] font-black uppercase transition-all shadow-lg active:scale-95">Adicionar</button>
+                            }} className={`text-white px-10 rounded-[22px] text-[11px] font-black uppercase transition-all shadow-lg active:scale-95 ${isReadOnly ? 'bg-indigo-300 opacity-50 cursor-not-allowed' : 'bg-indigo-600 hover:bg-black'}`}>Adicionar</button>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -479,8 +492,9 @@ export const Configuracoes = () => {
                                         <span className="text-[13px] font-extrabold text-slate-700 dark:text-slate-200">{t}</span>
                                     </div>
                                     <button 
+                                        disabled={isReadOnly}
                                         onClick={() => setSettings({...settings, project_types: settings.project_types.filter(pt => pt !== t)})} 
-                                        className="w-8 h-8 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${isReadOnly ? 'text-slate-300 cursor-not-allowed' : 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 opacity-0 group-hover:opacity-100'}`}
                                         title="Remover"
                                     >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M6 18L18 6M6 6l12 12" strokeWidth="3" /></svg>
@@ -507,12 +521,12 @@ export const Configuracoes = () => {
                                     <p className="text-[12px] text-slate-400 font-medium mt-1">{u.email}</p>
                                     
                                     <div className="flex gap-2 mt-6 w-full opacity-0 group-hover:opacity-100 transition-all">
-                                        {u.role !== 'administrator' && (
+                                        {!isReadOnly && u.role !== 'administrator' && (
                                             <button onClick={() => handleEditUser(u)} className="flex-1 py-3 rounded-2xl text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-indigo-600 hover:text-white transition-all">
                                                 {Icons.edit} Editar
                                             </button>
                                         )}
-                                        {u.role !== 'administrator' && (
+                                        {!isReadOnly && u.role !== 'administrator' && (
                                             <button onClick={() => handleDeleteUser(u.id)} className="w-12 h-12 rounded-2xl text-rose-500 bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-all">
                                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeWidth={2} /></svg>
                                             </button>

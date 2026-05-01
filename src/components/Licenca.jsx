@@ -86,21 +86,33 @@ export const Licenca = () => {
             <div className="max-w-2xl bg-white dark:bg-slate-900 rounded-[40px] border border-slate-200 dark:border-slate-800 p-10">
                 <h3 className="text-xl font-black text-slate-800 dark:text-white mb-6">Chave de Ativação</h3>
                 <input 
-                    type="text" value={key} onChange={e => setKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" readOnly={isActive}
-                    className={`w-full p-5 rounded-2xl text-center font-black tracking-widest outline-none border-2 transition-all ${isActive ? 'bg-slate-50 text-slate-400 border-slate-200' : 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white'}`}
+                    type="text" value={key} onChange={e => setKey(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX-XXXX" readOnly={isActive}
+                    className={`w-full p-5 rounded-2xl text-center font-black tracking-widest outline-none border-2 transition-all ${
+                        isActive 
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-transparent cursor-not-allowed' 
+                        : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 focus:border-indigo-500'
+                    }`}
                 />
                 
                 {message.text && (
-                    <div className={`mt-6 p-4 rounded-xl text-center text-[11px] font-black uppercase ${message.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                    <div className={`mt-6 p-4 rounded-xl text-center text-[11px] font-black uppercase ${message.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
                         {message.text}
                     </div>
                 )}
 
                 <div className="flex gap-4 mt-8">
-                    <button onClick={isActive ? handleRevoke : handleActivate} disabled={isSaving || (!key && !isActive)} className={`flex-1 py-5 rounded-2xl font-black uppercase text-[11px] transition-all shadow-xl ${isActive ? 'bg-white text-rose-500 border border-rose-100' : 'bg-indigo-600 text-white hover:bg-black'}`}>
+                    <button 
+                        onClick={isActive ? handleRevoke : handleActivate} 
+                        disabled={isSaving || (!key && !isActive)} 
+                        className={`flex-1 py-5 rounded-2xl font-black uppercase text-[11px] transition-all shadow-xl disabled:opacity-50 disabled:cursor-not-allowed ${
+                            isActive 
+                            ? 'bg-white dark:bg-slate-800 text-rose-500 border border-rose-100 dark:border-rose-900' 
+                            : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        }`}
+                    >
                         {isSaving ? 'PROCESSANDO...' : (isActive ? 'REVOGAR ACESSO' : 'ATIVAR AGORA')}
                     </button>
-                    <a href="https://acromidia.com" target="_blank" className="px-10 py-5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-black uppercase text-[11px] flex items-center">SUPORTE</a>
+                    <a href="https://acromidia.com" target="_blank" className="px-10 py-5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-black uppercase text-[11px] flex items-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">SUPORTE</a>
                 </div>
             </div>
         </div>

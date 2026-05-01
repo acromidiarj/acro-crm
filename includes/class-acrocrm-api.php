@@ -22,7 +22,7 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/leads/(?P<id>\d+)/status', array(
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_lead_status' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
             'args'                => array(
                 'status' => array(
                     'required' => true,
@@ -34,14 +34,14 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/leads', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'create_lead' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // DELETE /wp-json/acrocrm/v1/leads/{id}
         register_rest_route( $this->namespace, '/leads/(?P<id>\d+)', array(
             'methods'             => WP_REST_Server::DELETABLE,
             'callback'            => array( $this, 'delete_lead' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/leads/{id}
@@ -55,7 +55,7 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/leads/(?P<id>\d+)', array(
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_lead' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/clients
@@ -69,14 +69,14 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/clients', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'create_client' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
         
         // PUT /wp-json/acrocrm/v1/clients/{id}
         register_rest_route( $this->namespace, '/clients/(?P<id>\d+)', array(
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_client' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/clients/{id}/timeline
@@ -92,7 +92,7 @@ class AcroCRM_API {
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'add_client_timeline' ),
             'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/reminders
@@ -107,7 +107,7 @@ class AcroCRM_API {
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'create_reminder' ),
             'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/clients/{id}/reminders
@@ -123,7 +123,7 @@ class AcroCRM_API {
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_reminder' ),
             'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // PUT /wp-json/acrocrm/v1/reminders/{id}/status
@@ -131,7 +131,7 @@ class AcroCRM_API {
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_reminder_status' ),
             'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // PUT /wp-json/acrocrm/v1/users/(?P<id>\d+)/password
@@ -139,7 +139,7 @@ class AcroCRM_API {
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_user_password' ),
             'args'                => array( 'id' => array('validate_callback' => function($param){return is_numeric($param);}) ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // GET /wp-json/acrocrm/v1/settings
@@ -153,7 +153,7 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/settings', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'save_settings' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // POST /wp-json/acrocrm/v1/license
@@ -195,21 +195,21 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/users', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'create_acro_user' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // DELETE /wp-json/acrocrm/v1/users/{id}
         register_rest_route( $this->namespace, '/users/(?P<id>\d+)', array(
             'methods'             => WP_REST_Server::DELETABLE,
             'callback'            => array( $this, 'delete_acro_user' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         // PUT /wp-json/acrocrm/v1/users/{id}
         register_rest_route( $this->namespace, '/users/(?P<id>\d+)', array(
             'methods'             => WP_REST_Server::EDITABLE,
             'callback'            => array( $this, 'update_acro_user' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
 
         register_rest_route( $this->namespace, '/public/capture', array(
@@ -221,12 +221,23 @@ class AcroCRM_API {
         register_rest_route( $this->namespace, '/settings/logo', array(
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => array( $this, 'upload_logo' ),
-            'permission_callback' => array( $this, 'check_permission' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
         ));
     }
 
     public function check_permission() {
         return current_user_can( 'acrocrm_access' ) || current_user_can( 'manage_options' );
+    }
+
+    public function check_write_permission() {
+        if ( ! current_user_can( 'acrocrm_access' ) && ! current_user_can( 'manage_options' ) ) {
+            return false;
+        }
+        $license_manager = new AcroCRM_License();
+        if ( ! $license_manager->is_active() ) {
+            return new WP_Error( 'license_inactive', 'Sua licença está inativa. O sistema está em modo leitura.', array( 'status' => 403 ) );
+        }
+        return true;
     }
 
     public function check_admin_permission() {

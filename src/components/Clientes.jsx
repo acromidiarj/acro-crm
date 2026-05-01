@@ -73,6 +73,8 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
     const [wppModalData, setWppModalData] = useState({ isOpen: false, contactName: '', contactPhone: '' });
     const [statusFilter, setStatusFilter] = useState('all');
     const perPage = 10;
+    
+    const isReadOnly = !window.AcroCRMData?.license?.active;
 
     const fetchClients = () => {
         if(typeof window.AcroCRMData === 'undefined') { setLoading(false); return; }
@@ -99,6 +101,7 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
     }, [page, searchTerm, refreshTrigger, statusFilter]);
 
     const toggleActiveStatus = async (client) => {
+        if (isReadOnly) return;
         const newStatus = client.is_active == 1 ? 0 : 1;
         setClients(prev => prev.map(c => c.id === client.id ? { ...c, is_active: newStatus } : c));
         try {
@@ -148,9 +151,16 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
                     />
 
                     <button onClick={handleExport} className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-8 py-4 rounded-[22px] text-[13px] font-black uppercase transition-all shadow-sm hover:bg-slate-100 dark:hover:bg-slate-700">EXPORTAR</button>
-                    <button onClick={() => setIsNewClientOpen(true)} className="bg-indigo-600 hover:bg-black text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl">NOVO CLIENTE</button>
+                    <button disabled={isReadOnly} onClick={() => setIsNewClientOpen(true)} className={`bg-indigo-600 text-white px-10 py-4 rounded-[24px] text-[13px] font-black uppercase transition-all shadow-xl ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black'}`}>NOVO CLIENTE</button>
                 </div>
             </header>
+
+            {isReadOnly && (
+                <div className="mb-8 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 px-6 py-4 rounded-[20px] text-[12px] font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    Sua licença está inativa. O sistema está operando em Modo Leitura.
+                </div>
+            )}
 
             <div className="w-full border border-slate-200 dark:border-slate-800 rounded-[35px] bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
@@ -219,8 +229,9 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
                                         </td>
                                         <td className="px-8 py-6 text-center">
                                             <button 
+                                                disabled={isReadOnly}
                                                 onClick={() => toggleActiveStatus(c)}
-                                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${c.is_active == 1 ? 'bg-indigo-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+                                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${c.is_active == 1 ? 'bg-indigo-500' : 'bg-slate-300 dark:bg-slate-700'} ${isReadOnly ? 'opacity-50 cursor-not-allowed' : ''}`}
                                             >
                                                 <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${c.is_active == 1 ? 'translate-x-6' : 'translate-x-1'}`} />
                                             </button>
@@ -229,7 +240,7 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
                                             <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onClick={(e) => { e.stopPropagation(); setWppModalData({ isOpen: true, contactName: c.name, contactPhone: c.phone }); }} className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all" title="WhatsApp"><svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.414 0 .018 5.396.015 12.03c0 2.123.542 4.197 1.57 6.05L0 24l6.117-1.605a11.803 11.803 0 005.925 1.577h.005c6.632 0 12.032-5.396 12.035-12.031.003-3.218-1.251-6.243-3.528-8.52"/></svg></button>
                                                 <button onClick={() => setSelectedClient(c)} className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button>
-                                                <button onClick={() => { setSelectedClient(c); setIsEditProfileOpen(true); }} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                                {!isReadOnly && <button onClick={() => { setSelectedClient(c); setIsEditProfileOpen(true); }} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>}
                                             </div>
                                         </td>
                                     </tr>
@@ -263,3 +274,4 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
         </div>
     );
 };
+

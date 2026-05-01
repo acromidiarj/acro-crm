@@ -39,7 +39,7 @@ const flattenAllLeads = (data) => {
   return results;
 };
 
-const CardMenu = ({ onEdit, onDelete, onProposal, onToggle }) => {
+const CardMenu = ({ onEdit, onDelete, onProposal, onToggle, isReadOnly }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -62,6 +62,8 @@ const CardMenu = ({ onEdit, onDelete, onProposal, onToggle }) => {
       return newVal;
     });
   };
+
+  if (isReadOnly) return null;
 
   return (
     <div ref={ref} className="relative">
@@ -97,7 +99,7 @@ const TEMP_BADGE = {
   frio: { cls: 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 border-slate-200 dark:border-slate-700', label: 'Frio' },
 };
 
-const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal }) => {
+const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, isReadOnly }) => {
   if (!item) return null;
 
   const currentIndex = STATUS_ORDER.indexOf(item.status_slug);
@@ -110,7 +112,7 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, on
       className={`bg-white dark:bg-slate-900 rounded-[24px] p-4 mb-5 border transition-all relative group/card
         ${isDragging ? 'opacity-0' : 'shadow-sm hover:shadow-xl hover:-translate-y-1'}
         border-slate-200 dark:border-slate-800
-        cursor-grab active:cursor-grabbing`}
+        ${isReadOnly ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'}`}
     >
       <div className="flex items-start gap-3 w-full">
         <div className="w-10 h-10 rounded-[15px] bg-indigo-500 flex-shrink-0 flex items-center justify-center text-white font-[900] text-[15px]">
@@ -150,12 +152,12 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, on
         </div>
 
         <div className="flex items-center gap-1.5">
-          {currentIndex > 0 && (
+          {!isReadOnly && currentIndex > 0 && (
             <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex - 1]); }} className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7"/></svg>
             </button>
           )}
-          {currentIndex < STATUS_ORDER.length - 1 && (
+          {!isReadOnly && currentIndex < STATUS_ORDER.length - 1 && (
             <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex + 1]); }} className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M9 5l7 7-7 7"/></svg>
             </button>
@@ -175,18 +177,18 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, on
           <button onClick={() => onSchedule(item)} className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-all shadow-sm">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
           </button>
-          <CardMenu onEdit={() => onEdit(item)} onDelete={() => onDelete(item.id)} onProposal={() => onProposal(item)} />
+          <CardMenu onEdit={() => onEdit(item)} onDelete={() => onDelete(item.id)} onProposal={() => onProposal(item)} isReadOnly={isReadOnly} />
         </div>
       </div>
     </div>
   );
 };
 
-const SortableItem = ({ id, item, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+const SortableItem = ({ id, item, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, isReadOnly }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: isReadOnly });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} {...attributes} {...listeners}>
-      <KanbanCard item={item} isDragging={isDragging} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} />
+      <KanbanCard item={item} isDragging={isDragging} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} isReadOnly={isReadOnly} />
     </div>
   );
 };
@@ -204,8 +206,8 @@ const SkeletonKanbanCard = () => (
   </div>
 );
 
-const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, loading }) => {
-  const { setNodeRef } = useDroppable({ id: colId });
+const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, loading, isReadOnly }) => {
+  const { setNodeRef } = useDroppable({ id: colId, disabled: isReadOnly });
   return (
     <div ref={setNodeRef} className="flex-1 min-w-[350px] max-w-[350px] rounded-[30px] p-5 flex flex-col bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
       <div className="flex items-center gap-3 mb-6 px-1">
@@ -223,7 +225,7 @@ const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEd
         ) : (
           <SortableContext id={colId} items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
             {items.map((item) => (
-              <SortableItem key={item.id} id={item.id} item={item} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} />
+              <SortableItem key={item.id} id={item.id} item={item} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} isReadOnly={isReadOnly} />
             ))}
           </SortableContext>
         )}
@@ -241,6 +243,8 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
   const [proposalLead, setProposalLead] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [wppModalData, setWppModalData] = useState({ isOpen: false, contactName: '', contactPhone: '' });
+  
+  const isReadOnly = !window.AcroCRMData?.license?.active;
 
   const fetchLeads = async () => {
     try {
@@ -260,7 +264,10 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
-  const onDragStart = (e) => setActiveId(e.active.id);
+  const onDragStart = (e) => {
+    if (isReadOnly) return;
+    setActiveId(e.active.id);
+  }
 
   const findContainer = (id) => {
     if (id in data[activeTab]) return id;
@@ -279,6 +286,7 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
   };
 
   const onDragOver = ({ active, over }) => {
+    if (isReadOnly) return;
     const overId = over?.id;
     if (!overId || active.id === overId) return;
     const ac = findContainer(active.id), oc = findContainer(overId);
@@ -292,6 +300,7 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
   };
 
   const onDragEnd = ({ active, over }) => {
+    if (isReadOnly) return;
     const overId = over?.id, oc = findContainer(overId);
     if (oc) {
       fetch(`${window.AcroCRMData.apiUrl}/leads/${active.id}/status`, {
@@ -325,9 +334,16 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
             <span className="text-[13px] font-bold text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">Buscar leads, empresas...</span>
             <kbd className="ml-auto hidden md:inline-block px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[9px] font-black text-slate-500">CTRL+K</kbd>
           </div>
-          <button onClick={openModal} className="bg-indigo-600 hover:bg-black text-white px-10 py-5 rounded-[24px] text-[13px] font-black tracking-widest uppercase transition-all shadow-xl hover:-translate-y-1">ADICIONAR LEAD</button>
+          <button disabled={isReadOnly} onClick={openModal} className={`bg-indigo-600 text-white px-10 py-5 rounded-[24px] text-[13px] font-black tracking-widest uppercase transition-all shadow-xl ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black hover:-translate-y-1'}`}>ADICIONAR LEAD</button>
         </div>
       </header>
+
+      {isReadOnly && (
+        <div className="mb-8 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 px-6 py-4 rounded-[20px] text-[12px] font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          Sua licença está inativa. O sistema está operando em Modo Leitura.
+        </div>
+      )}
 
       <div className="bg-white dark:bg-slate-900 p-2 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-sm flex gap-2 overflow-x-auto mb-8">
         {Object.entries(TAB_CONFIG).map(([key, cfg]) => (
@@ -340,10 +356,10 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
       <div className="flex gap-6 min-h-[600px] overflow-x-auto pb-10">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd}>
           {Object.entries(TAB_CONFIG[activeTab].columns).map(([colId, col]) => (
-            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} loading={loading} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) }} onSchedule={setScheduleLead} onEdit={setEditLead} onWhatsAppClick={(lead) => setWppModalData({ isOpen: true, contactName: lead.name, contactPhone: lead.phone })} onProposal={setProposalLead} />
+            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} loading={loading} isReadOnly={isReadOnly} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) }} onSchedule={setScheduleLead} onEdit={setEditLead} onWhatsAppClick={(lead) => setWppModalData({ isOpen: true, contactName: lead.name, contactPhone: lead.phone })} onProposal={setProposalLead} />
           ))}
           <DragOverlay>
-            {activeId ? <KanbanCard item={findItem(activeId)} isDragging={false} /> : null}
+            {activeId ? <KanbanCard item={findItem(activeId)} isDragging={false} isReadOnly={isReadOnly} /> : null}
           </DragOverlay>
         </DndContext>
       </div>
@@ -361,3 +377,4 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
     </>
   );
 };
+
