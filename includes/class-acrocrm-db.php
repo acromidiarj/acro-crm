@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class AcroCRM_DB {
 
-    private static $db_version = '1.0.0';
+    private static $db_version = '2.0.0';
 
     public static function install_tables() {
         global $wpdb;
@@ -34,6 +34,7 @@ class AcroCRM_DB {
             role_title varchar(100) DEFAULT '' NOT NULL,
             segment varchar(100) DEFAULT '' NOT NULL,
             address varchar(255) DEFAULT '' NOT NULL,
+            logo_url LONGTEXT,
             interests text,
             notes text,
             created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -54,6 +55,7 @@ class AcroCRM_DB {
             estimated_hours int(11) DEFAULT 0 NOT NULL,
             project_desc text,
             loss_reason text,
+            owner_id bigint(20) unsigned DEFAULT 0 NOT NULL,
             is_active tinyint(1) DEFAULT 1 NOT NULL,
             comm_total_percent decimal(5,2) DEFAULT '6.00' NOT NULL,
             comm_shares text,
@@ -63,6 +65,7 @@ class AcroCRM_DB {
             KEY client_id (client_id),
             KEY status (status),
             KEY channel (channel),
+            KEY owner_id (owner_id),
             KEY is_active (is_active)
         ) {$charset_collate};";
 
@@ -135,6 +138,12 @@ class AcroCRM_DB {
         $column2 = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM {$table_leads} LIKE %s", 'comm_shares' ) );
         if ( empty( $column2 ) ) {
             $wpdb->query( "ALTER TABLE {$table_leads} ADD comm_shares text AFTER comm_total_percent" );
+        }
+
+        $column_owner = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM {$table_leads} LIKE %s", 'owner_id' ) );
+        if ( empty( $column_owner ) ) {
+            $wpdb->query( "ALTER TABLE {$table_leads} ADD owner_id bigint(20) unsigned DEFAULT 0 NOT NULL AFTER loss_reason" );
+            $wpdb->query( "CREATE INDEX owner_id ON {$table_leads} (owner_id)" );
         }
 
         update_option( 'acrocrm_db_version', self::$db_version );

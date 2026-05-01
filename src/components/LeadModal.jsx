@@ -104,7 +104,7 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
       <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[40px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
         <div className="bg-slate-900 px-8 py-6 flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-xl font-bold text-white">Novo Lead de TI</h3>
+            <h3 className="text-xl font-bold text-white">Novo Lead</h3>
             <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Sincronização em tempo real</p>
           </div>
           <button onClick={onClose} className="text-white/50 hover:text-white transition-colors">
@@ -132,7 +132,7 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Tipo de Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
+            <IconField label="Tipo de Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
               <select value={formData.project_type} onChange={e => set('project_type', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
                 <option value="">Selecione o Tipo...</option>
                 {projectTypes.map(t => <option key={t} value={t}>{t}</option>)}
@@ -143,23 +143,14 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
             </IconField>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Stack Tecnológica" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>}>
-              <input type="text" value={formData.tech_stack} onChange={e => set('tech_stack', e.target.value)} placeholder="React, Node, etc." className={INPUT_INNER} style={WP_RESET} />
-            </IconField>
-            <IconField label="Horas Estimadas" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
-              <input type="number" value={formData.estimated_hours} onChange={e => set('estimated_hours', e.target.value)} placeholder="Ex: 120" className={INPUT_INNER} style={WP_RESET} />
-            </IconField>
-          </div>
-
-          <IconField label="Descrição do Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
-            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do projeto, funcionalidades principais..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
+          <IconField label="Descrição do Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
+            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do serviço, entregas previstas, informações relevantes para a proposta comercial..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
           </IconField>
 
           <div className="flex gap-4 pt-4">
             <button type="button" onClick={onClose} className="flex-1 py-4 rounded-[20px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase tracking-widest text-[11px] hover:bg-slate-200 transition-all">Cancelar</button>
             <button type="submit" disabled={saving} className="flex-[2] py-4 rounded-[20px] bg-indigo-600 text-white font-bold uppercase tracking-widest text-[11px] hover:bg-black shadow-xl  transition-all">
-              {saving ? 'SALVANDO...' : 'CADASTRAR PROJETO'}
+              {saving ? 'SALVANDO...' : 'CADASTRAR LEAD'}
             </button>
           </div>
         </form>

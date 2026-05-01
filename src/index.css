@@ -102,3 +102,18 @@ body.acro-theme-dark #wpbody-content {
   z-index: 50 !important;
   position: relative;
 }
+
+@keyframes skeletonPulse {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+.skeleton {
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+  background-color: rgba(203, 213, 225, 0.4);
+  border-radius: 12px;
+}
+.dark .skeleton {
+  background-color: rgba(30, 41, 59, 0.5);
+}

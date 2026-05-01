@@ -1,6 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { AreaChart, Area, XAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 
+const STAGE_PROBABILITY = {
+    lead_captado: 0.05,
+    contato_realizado: 0.10,
+    qualificado: 0.20,
+    proposta_enviada: 0.40,
+    reuniao_demo: 0.50,
+    em_negociacao: 0.60,
+    contrato_aceito: 0.80,
+    desenvolvimento: 0.90,
+    projeto_entregue: 1.0,
+    perdido: 0
+};
+
 export const Dashboard = ({ refreshTrigger }) => {
     const [stats, setStats] = useState({
         totalLeads: 0,
@@ -8,6 +21,9 @@ export const Dashboard = ({ refreshTrigger }) => {
         negotiationLeads: 0,
         deliveredLeads: 0,
         totalValue: 0,
+        forecastValue: 0,
+        conversionRate: 0,
+        ticketMedio: 0,
         chartData: []
     });
     const [loading, setLoading] = useState(true);
@@ -26,11 +42,16 @@ export const Dashboard = ({ refreshTrigger }) => {
             let active = 0;
             let negotiation = 0;
             let delivered = 0;
+            let forecastTotal = 0;
             
-            Object.values(data).forEach(funnel => {
-                Object.values(funnel).forEach(statusGroup => {
+            Object.entries(data).forEach(([funnelKey, funnel]) => {
+                Object.entries(funnel).forEach(([statusKey, statusGroup]) => {
                     if (Array.isArray(statusGroup)) {
                         allLeads = [...allLeads, ...statusGroup];
+                        statusGroup.forEach(lead => {
+                            const prob = STAGE_PROBABILITY[statusKey] || 0;
+                            forecastTotal += (lead.value || 0) * prob;
+                        });
                     }
                 });
             });
@@ -40,6 +61,9 @@ export const Dashboard = ({ refreshTrigger }) => {
             delivered = (data.fechamento && data.fechamento['projeto_entregue'] ? data.fechamento['projeto_entregue'].length : 0);
             
             const totalVal = allLeads.reduce((acc, curr) => acc + (curr.value || 0), 0);
+            const wonLeads = delivered + (data.fechamento && data.fechamento['contrato_aceito'] ? data.fechamento['contrato_aceito'].length : 0);
+            const convRate = allLeads.length > 0 ? Math.round((wonLeads / allLeads.length) * 100) : 0;
+            const ticket = allLeads.length > 0 ? totalVal / allLeads.length : 0;
 
             const chartPoints = [];
             for (let i = 6; i >= 0; i--) {
@@ -66,6 +90,9 @@ export const Dashboard = ({ refreshTrigger }) => {
                 negotiationLeads: negotiation,
                 deliveredLeads: delivered,
                 totalValue: totalVal,
+                forecastValue: forecastTotal,
+                conversionRate: convRate,
+                ticketMedio: ticket,
                 chartData: chartPoints
             });
             setLoading(false);
@@ -80,6 +107,16 @@ export const Dashboard = ({ refreshTrigger }) => {
         </svg>
     );
 
+    const SkeletonCard = () => (
+        <div className="p-8 bg-white dark:bg-slate-900 rounded-[40px] border border-slate-200 dark:border-slate-800 transition-all duration-500">
+            <div className="w-24 h-3 skeleton mb-4" />
+            <div className="w-16 h-10 skeleton mb-6" />
+            <div className="w-full h-10 skeleton opacity-30" />
+        </div>
+    );
+
+    const forecastPercent = stats.totalValue > 0 ? Math.round((stats.forecastValue / stats.totalValue) * 100) : 0;
+
     return (
         <div className="w-full flex flex-col gap-10">
             <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0">
@@ -89,7 +126,7 @@ export const Dashboard = ({ refreshTrigger }) => {
                     </div>
                     <div>
                         <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Dashboard</h1>
-                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Gestão de Projetos e TI</p>
+                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Visão Geral</p>
                     </div>
                 </div>
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[22px] px-6 py-3 flex items-center gap-4 shadow-sm w-full md:w-auto">
@@ -119,34 +156,47 @@ export const Dashboard = ({ refreshTrigger }) => {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                {[
-                    { label: 'Total de Leads', val: stats.totalLeads, color: '#6366f1' },
-                    { label: 'Captados', val: stats.activeLeads, color: '#10b981' },
-                    { label: 'Em Negociação', val: stats.negotiationLeads, color: '#f43f5e' },
-                    { label: 'Projetos Entregues', val: stats.deliveredLeads, color: '#0f172a' }
-                ].map((item, i) => (
-                    <div key={i} className="p-8 bg-white dark:bg-slate-900 rounded-[40px] border border-slate-200 dark:border-slate-800 group hover:shadow-2xl hover:-translate-y-1 transition-all duration-500">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4 block">{item.label}</span>
-                        <div className="text-[40px] font-extrabold text-slate-800 dark:text-white leading-none tracking-tight group-hover:scale-105 transition-transform origin-left duration-500">
-                            {loading ? '...' : item.val}
+                {loading ? (
+                    <>
+                        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+                    </>
+                ) : (
+                    [
+                        { label: 'Leads Ativos', val: stats.totalLeads, color: '#6366f1', isCurrency: false },
+                        { label: 'Em Negociação', val: stats.negotiationLeads, color: '#f59e0b', isCurrency: false },
+                        { label: 'Taxa de Conversão', val: `${stats.conversionRate}%`, color: '#10b981', isCurrency: false },
+                        { label: 'Ticket Médio', val: formatCurrency(stats.ticketMedio), color: '#8b5cf6', isCurrency: true }
+                    ].map((item, i) => (
+                        <div key={i} className="p-8 bg-white dark:bg-slate-900 rounded-[40px] border border-slate-200 dark:border-slate-800 group hover:shadow-2xl hover:-translate-y-1 transition-all duration-500">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4 block">{item.label}</span>
+                            <div className={`${item.isCurrency ? 'text-[24px]' : 'text-[40px]'} font-extrabold text-slate-800 dark:text-white leading-none tracking-tight group-hover:scale-105 transition-transform origin-left duration-500`}>
+                                {item.val}
+                            </div>
+                            <MiniChart color={item.color} />
                         </div>
-                        <MiniChart color={item.color} />
-                    </div>
-                ))}
+                    ))
+                )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-10">
                 <div className="lg:col-span-1 bg-slate-900 rounded-[35px] md:rounded-[50px] p-8 md:p-12 text-white flex flex-col justify-between relative overflow-hidden shadow-2xl ">
                     <div className="z-10">
-                        <span className="text-indigo-300 text-[11px] font-bold uppercase tracking-[0.2em] mb-2 block">Volume em Negociação</span>
+                        <span className="text-indigo-300 text-[11px] font-bold uppercase tracking-[0.2em] mb-2 block">Receita Projetada (Forecast)</span>
                         <h2 className="text-[32px] md:text-[38px] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
-                            {loading ? '...' : formatCurrency(stats.totalValue)}
+                            {loading ? <div className="w-48 h-10 skeleton opacity-20" /> : formatCurrency(stats.forecastValue)}
                         </h2>
+                        <p className="text-slate-400 text-[12px] font-medium mt-2">
+                            Baseado na probabilidade de conversão de cada estágio do funil
+                        </p>
                     </div>
                     <div className="mt-12 flex items-center justify-between z-10">
+                        <div>
+                            <span className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">Pipeline Total</span>
+                            <span className="text-white/70 font-bold text-sm">{formatCurrency(stats.totalValue)}</span>
+                        </div>
                         <div className="text-right">
-                            <span className="block text-emerald-400 font-extrabold text-sm">+12.5%</span>
-                            <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Performance Mensal</span>
+                            <span className="block text-emerald-400 font-extrabold text-sm">{forecastPercent}%</span>
+                            <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Probabilidade Média</span>
                         </div>
                     </div>
                     <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-indigo-600/30 rounded-full blur-[100px]"></div>
@@ -160,7 +210,9 @@ export const Dashboard = ({ refreshTrigger }) => {
                         </div>
                     </div>
                     <div className="flex-1 min-h-[220px] w-full mt-2">
-                        {stats.chartData.length > 0 ? (
+                        {loading ? (
+                            <div className="w-full h-full skeleton opacity-20 rounded-[30px]" />
+                        ) : stats.chartData.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <AreaChart data={stats.chartData} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                                     <defs>
@@ -180,7 +232,7 @@ export const Dashboard = ({ refreshTrigger }) => {
                                 </AreaChart>
                             </ResponsiveContainer>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold text-sm">Carregando métricas...</div>
+                            <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold text-sm">Sem métricas disponíveis</div>
                         )}
                     </div>
                 </div>

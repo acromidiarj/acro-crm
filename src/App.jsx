@@ -9,12 +9,28 @@ import { LeadModal } from './components/LeadModal';
 import { Licenca } from './components/Licenca';
 import { UserProfile } from './components/UserProfile';
 import { ScheduleModal } from './components/ScheduleModal';
+import { GlobalSearch } from './components/GlobalSearch';
+import { EditLeadModal } from './components/EditLeadModal';
 
 const App = () => {
     const [currentPage, setCurrentPage] = useState('acrocrm-dashboard');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
     const [globalScheduleLead, setGlobalScheduleLead] = useState(null);
+    const [globalEditLead, setGlobalEditLead] = useState(null);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                setIsSearchOpen(prev => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown, true); // Use capture phase
+        return () => window.removeEventListener('keydown', handleKeyDown, true);
+    }, []);
 
     const openModal = () => setIsModalOpen(true);
     const triggerRefresh = () => setRefreshTrigger(prev => prev + 1);
@@ -71,11 +87,20 @@ const App = () => {
         const handleOpenLead = (e) => {
             if (e.detail?.lead) setGlobalScheduleLead(e.detail.lead);
         };
+        const handleViewLead = (e) => {
+            if (e.detail?.lead) setGlobalEditLead(e.detail.lead);
+        };
         window.addEventListener('acrocrm-open-lead', handleOpenLead);
+        window.addEventListener('acrocrm-view-lead', handleViewLead);
+
+        const handleOpenSearch = () => setIsSearchOpen(true);
+        window.addEventListener('acrocrm-open-search', handleOpenSearch);
 
         return () => {
             window.removeEventListener('acrocrm-theme-change', handleThemeChange);
             window.removeEventListener('acrocrm-open-lead', handleOpenLead);
+            window.removeEventListener('acrocrm-view-lead', handleViewLead);
+            window.removeEventListener('acrocrm-open-search', handleOpenSearch);
         };
     }, []);
 
@@ -93,7 +118,10 @@ const App = () => {
                             </div>
                         )}
                     </div>
-                    <UserProfile />
+                    <div className="flex items-center gap-4">
+
+                        <UserProfile />
+                    </div>
                 </div>
                 
                 {renderContent()}
@@ -109,10 +137,27 @@ const App = () => {
 
             {globalScheduleLead && (
                 <ScheduleModal 
-                    lead={globalScheduleLead} 
+                    isOpen={!!globalScheduleLead} 
                     onClose={() => setGlobalScheduleLead(null)} 
+                    lead={globalScheduleLead} 
                 />
             )}
+
+            {globalEditLead && (
+                <EditLeadModal 
+                    lead={globalEditLead} 
+                    onClose={() => setGlobalEditLead(null)} 
+                    onSaved={() => {
+                        setGlobalEditLead(null);
+                        triggerRefresh();
+                    }}
+                />
+            )}
+
+            <GlobalSearch 
+                isOpen={isSearchOpen} 
+                onClose={() => setIsSearchOpen(false)} 
+            />
         </div>
     );
 };

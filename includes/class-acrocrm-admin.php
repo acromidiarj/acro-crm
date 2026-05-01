@@ -160,6 +160,9 @@ class AcroCRM_Admin {
 
     public function enqueue_assets($hook) {
         if( strpos($hook, 'acrocrm') !== false ) {
+            // Remove WP Native Command Palette to avoid Ctrl+K conflict
+            wp_dequeue_script('wp-commands');
+            wp_dequeue_style('wp-commands');
             
             wp_enqueue_script(
                 'acrocrm-app-js',
@@ -184,9 +187,11 @@ class AcroCRM_Admin {
                 'userName' => $current_user->display_name,
                 'userEmail'=> $current_user->user_email,
                 'userAvatar'=> get_avatar_url($current_user->ID),
+                'userId' => $current_user->ID,
                 'logoutUrl' => wp_logout_url( admin_url( 'admin.php?page=acrocrm-dashboard' ) ),
                 'settings'  => array(
-                    'project_types' => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') )
+                    'project_types' => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') ),
+                    'wpp_templates' => get_option( 'acro_wpp_templates', array() )
                 )
             ));
             

@@ -272,6 +272,7 @@ class AcroCRM_API {
             'wpp_msg'    => get_option( 'acro_wpp_msg', 'Olá, vi o site e gostaria de um orçamento para meu projeto:' ),
             'whitelabel_logo' => get_option( 'acro_whitelabel_logo', '' ),
             'theme_mode'      => get_option( 'acro_theme_mode', 'dark' ),
+            'wpp_templates'   => get_option( 'acro_wpp_templates', array() ),
             'project_types'   => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') ),
             'permissions' => $permissions
         );
@@ -284,6 +285,13 @@ class AcroCRM_API {
             update_option( 'acro_wpp_phone', sanitize_text_field( $request->get_param( 'wpp_phone' ) ) );
             update_option( 'acro_wpp_cta', sanitize_text_field( $request->get_param( 'wpp_cta' ) ) );
             update_option( 'acro_wpp_msg', sanitize_textarea_field( $request->get_param( 'wpp_msg' ) ) );
+        }
+
+        if ( $request->has_param( 'wpp_templates' ) ) {
+            $templates = $request->get_param( 'wpp_templates' );
+            if ( is_array( $templates ) ) {
+                update_option( 'acro_wpp_templates', $templates );
+            }
         }
 
         if ( $request->has_param( 'whitelabel_logo' ) ) {
@@ -340,6 +348,8 @@ class AcroCRM_API {
             'tech_stack' => sanitize_text_field($request->get_param('tech_stack')),
             'estimated_hours' => intval($request->get_param('estimated_hours')),
             'project_desc' => sanitize_textarea_field($request->get_param('project_desc')),
+            'is_active' => $request->has_param('is_active') ? intval($request->get_param('is_active')) : 1,
+            'owner_id' => $this->get_round_robin_owner(),
             'created_at' => current_time('mysql')
         ));
 
@@ -372,6 +382,7 @@ class AcroCRM_API {
             if($request->has_param('tech_stack')) $lead_data['tech_stack'] = sanitize_text_field($request->get_param('tech_stack'));
             if($request->has_param('estimated_hours')) $lead_data['estimated_hours'] = intval($request->get_param('estimated_hours'));
             if($request->has_param('project_desc')) $lead_data['project_desc'] = sanitize_textarea_field($request->get_param('project_desc'));
+            if($request->has_param('is_active')) $lead_data['is_active'] = intval($request->get_param('is_active'));
             
             $wpdb->update($wpdb->prefix . 'acro_leads', $lead_data, array('id' => $lead->id));
         }
@@ -579,6 +590,7 @@ class AcroCRM_API {
         $page = (int) $request->get_param('page') ?: 1;
         $per_page = (int) $request->get_param('per_page') ?: 10;
         $search = $request->get_param('search') ?: '';
+        $status_filter = $request->get_param('status_filter') ?: 'all';
         $offset = ($page - 1) * $per_page;
 
         $where = "WHERE 1=1";
@@ -586,13 +598,27 @@ class AcroCRM_API {
             $search_val = $wpdb->esc_like($search);
             $where .= $wpdb->prepare( " AND (c.name LIKE %s OR c.email LIKE %s OR c.company LIKE %s)", "%$search_val%", "%$search_val%", "%$search_val%" );
         }
+        if ( $status_filter === 'active' ) {
+            $where .= " AND l.is_active = 1";
+        } elseif ( $status_filter === 'inactive' ) {
+            $where .= " AND l.is_active = 0";
+        }
 
-        $total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_clients c $where");
+        if ( ! current_user_can( 'manage_options' ) ) {
+            $user = wp_get_current_user();
+            if ( in_array( 'acro_dev', (array) $user->roles ) ) {
+                $where .= $wpdb->prepare(" AND l.owner_id = %d", $user->ID);
+            }
+        }
+
+        $total_items = $wpdb->get_var("SELECT COUNT(DISTINCT c.id) FROM $table_clients c LEFT JOIN $table_leads l ON c.id = l.client_id $where");
         $results = $wpdb->get_results($wpdb->prepare("
             SELECT c.*, l.id as lead_id, l.status as current_status, l.value as lead_value, l.is_active, 
-                   l.project_type, l.tech_stack, l.estimated_hours, l.project_desc, l.temperature
+                   l.project_type, l.tech_stack, l.estimated_hours, l.project_desc, l.temperature,
+                   l.owner_id, u.display_name as owner_name
             FROM $table_clients c
             LEFT JOIN $table_leads l ON c.id = l.client_id
+            LEFT JOIN {$wpdb->users} u ON l.owner_id = u.ID
             $where
             GROUP BY c.id
             ORDER BY c.created_at DESC
@@ -610,11 +636,22 @@ class AcroCRM_API {
         global $wpdb;
         $table_leads = $wpdb->prefix . 'acro_leads';
         $table_clients = $wpdb->prefix . 'acro_clients';
+        $table_users = $wpdb->users;
+
+        $where = "WHERE 1=1";
+        if ( ! current_user_can( 'manage_options' ) ) {
+            $user = wp_get_current_user();
+            if ( in_array( 'acro_dev', (array) $user->roles ) ) {
+                $where .= $wpdb->prepare(" AND l.owner_id = %d", $user->ID);
+            }
+        }
 
         $results = $wpdb->get_results("
-            SELECT l.*, c.name, c.phone, c.email, c.company
+            SELECT l.*, c.name, c.phone, c.email, c.company, c.logo_url, u.display_name as owner_name
             FROM $table_leads l
             LEFT JOIN $table_clients c ON l.client_id = c.id
+            LEFT JOIN $table_users u ON l.owner_id = u.ID
+            $where
             ORDER BY l.updated_at DESC
         ", ARRAY_A);
 
@@ -653,7 +690,11 @@ class AcroCRM_API {
                 'project_type' => $row['project_type'],
                 'tech_stack' => $row['tech_stack'],
                 'estimated_hours' => $row['estimated_hours'],
+                'project_desc' => $row['project_desc'],
+                'logo_url' => $row['logo_url'],
                 'status_slug' => $status,
+                'owner_id' => (int)$row['owner_id'],
+                'owner_name' => $row['owner_name'] ?: 'Sem Atribuição',
                 'is_active' => (int)$row['is_active'],
                 'created_at' => $row['created_at'],
                 'updated_at' => $row['updated_at']
@@ -687,6 +728,36 @@ class AcroCRM_API {
                 'content' => "🎯 Mudança de Estágio: " . strtoupper(str_replace('_', ' ', $new_status)),
                 'author_id' => get_current_user_id()
             ));
+
+            if ($new_status === 'proposta_enviada') {
+                $client = $wpdb->get_row($wpdb->prepare("SELECT name, email FROM {$wpdb->prefix}acro_clients WHERE id = %d", $lead->client_id));
+                if ($client && !empty($client->email)) {
+                    $settings = get_option('acrocrm_settings', array());
+                    $company_name = isset($settings['company_name']) && $settings['company_name'] ? $settings['company_name'] : get_bloginfo('name');
+                    $logo = isset($settings['company_logo']) ? $settings['company_logo'] : '';
+
+                    $subject = "Sua Proposta está em elaboração - $company_name";
+                    $message = "
+                    <div style='font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;'>
+                        " . ($logo ? "<img src='$logo' style='max-height: 50px; margin-bottom: 20px;' />" : "<h2>$company_name</h2>") . "
+                        <p>Olá <strong>{$client->name}</strong>,</p>
+                        <p>Este é um aviso automático para informar que nossa equipe já está trabalhando na elaboração da sua Proposta Comercial detalhada.</p>
+                        <p>Estamos analisando as suas necessidades para apresentar as melhores soluções e estimativas precisas.</p>
+                        <p>Em breve, entraremos em contato para apresentar a proposta.</p>
+                        <p style='margin-top: 30px; font-size: 12px; color: #888;'>Atenciosamente,<br>Equipe $company_name</p>
+                    </div>
+                    ";
+                    $headers = array('Content-Type: text/html; charset=UTF-8');
+                    wp_mail($client->email, $subject, $message, $headers);
+
+                    $wpdb->insert($wpdb->prefix . 'acro_timeline', array(
+                        'client_id' => $lead->client_id,
+                        'type' => 'email',
+                        'content' => "✉️ Automação: E-mail de Proposta enviado para {$client->email}",
+                        'author_id' => get_current_user_id()
+                    ));
+                }
+            }
         }
         return rest_ensure_response( array( 'success' => true ) );
     }
@@ -715,6 +786,7 @@ class AcroCRM_API {
             'tech_stack' => sanitize_text_field($request->get_param('tech_stack')),
             'estimated_hours' => intval($request->get_param('estimated_hours')),
             'project_desc' => sanitize_textarea_field($request->get_param('project_desc')),
+            'owner_id' => $this->get_round_robin_owner(),
             'created_at' => current_time('mysql')
         ));
 
@@ -733,6 +805,7 @@ class AcroCRM_API {
         if($request->has_param('email')) $client_data['email'] = sanitize_email($request->get_param('email'));
         if($request->has_param('phone')) $client_data['phone'] = sanitize_text_field($request->get_param('phone'));
         if($request->has_param('company')) $client_data['company'] = sanitize_text_field($request->get_param('company'));
+        if($request->has_param('logo_url')) $client_data['logo_url'] = $request->get_param('logo_url'); // Can be base64
         if(!empty($client_data)) $wpdb->update($wpdb->prefix . 'acro_clients', $client_data, array('id' => $lead->client_id));
 
         $lead_data = array('updated_at' => current_time('mysql'));
@@ -742,6 +815,8 @@ class AcroCRM_API {
         if($request->has_param('tech_stack')) $lead_data['tech_stack'] = sanitize_text_field($request->get_param('tech_stack'));
         if($request->has_param('estimated_hours')) $lead_data['estimated_hours'] = intval($request->get_param('estimated_hours'));
         if($request->has_param('project_desc')) $lead_data['project_desc'] = sanitize_textarea_field($request->get_param('project_desc'));
+        if($request->has_param('is_active')) $lead_data['is_active'] = intval($request->get_param('is_active'));
+        if($request->has_param('owner_id')) $lead_data['owner_id'] = intval($request->get_param('owner_id'));
         
         $wpdb->update($wpdb->prefix . 'acro_leads', $lead_data, array('id' => $id));
         return rest_ensure_response( array( 'success' => true ) );
@@ -756,7 +831,7 @@ class AcroCRM_API {
     public function get_lead( WP_REST_Request $request ) {
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare("
-            SELECT l.*, c.name, c.email, c.phone, c.company, c.role_title, c.segment, c.notes as client_notes
+            SELECT l.*, c.name, c.email, c.phone, c.company, c.role_title, c.segment, c.notes as client_notes, c.logo_url
             FROM {$wpdb->prefix}acro_leads l
             INNER JOIN {$wpdb->prefix}acro_clients c ON l.client_id = c.id
             WHERE l.id = %d
@@ -862,8 +937,48 @@ class AcroCRM_API {
 
     public static function send_lead_notification( $data ) {
         $to = get_option( 'admin_email' );
-        $subject = '🚀 Novo Lead TI: ' . $data['name'];
+        $subject = '🚀 Novo Lead: ' . $data['name'];
         $msg = "Novo lead captado:\n\nNome: {$data['name']}\nEmail: {$data['email']}\nEmpresa: {$data['company']}\nTelefone: {$data['phone']}\n\nVer no Painel: " . admin_url('admin.php?page=acrocrm-dashboard');
         wp_mail( $to, $subject, $msg );
+    }
+
+    private function get_round_robin_owner() {
+        global $wpdb;
+        
+        // Se o usuário logado for um consultor, o lead é dele
+        if ( ! current_user_can( 'manage_options' ) ) {
+            $user = wp_get_current_user();
+            if ( in_array( 'acro_dev', (array) $user->roles ) ) {
+                return $user->ID;
+            }
+        }
+
+        // Buscar usuários elegíveis (Consultores e Gerentes)
+        $users = get_users(array(
+            'role__in' => array('acro_dev', 'acro_manager'),
+            'fields'   => array('ID'),
+            'orderby'  => 'ID',
+            'order'    => 'ASC'
+        ));
+
+        if ( empty($users) ) return 0;
+
+        // Pegar o ID do último lead atribuído
+        $last_owner_id = $wpdb->get_var("SELECT owner_id FROM {$wpdb->prefix}acro_leads ORDER BY id DESC LIMIT 1");
+
+        if ( !$last_owner_id ) return $users[0]->ID;
+
+        // Encontrar a posição do último owner na lista
+        $found_index = -1;
+        foreach ( $users as $index => $u ) {
+            if ( $u->ID == $last_owner_id ) {
+                $found_index = $index;
+                break;
+            }
+        }
+
+        // O próximo é o index + 1 (circular)
+        $next_index = ($found_index + 1) % count($users);
+        return $users[$next_index]->ID;
     }
 }

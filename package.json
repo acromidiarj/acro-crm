@@ -1,6 +1,6 @@
 {
   "name": "wp-acro-crm",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Frontend App for AcroCRM - CRM Kanban para TI",
   "main": "index.js",
   "scripts": {

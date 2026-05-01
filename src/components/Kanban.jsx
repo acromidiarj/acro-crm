@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ScheduleModal } from './ScheduleModal';
 import { EditLeadModal } from './EditLeadModal';
+import { WppTemplateModal } from './WppTemplateModal';
+import { ProposalGenerator } from './ProposalGenerator';
 import { 
   DndContext, DragOverlay, closestCorners, KeyboardSensor, 
   PointerSensor, useSensor, useSensors,
@@ -20,8 +22,8 @@ const STATUS_ORDER = [
 
 const TAB_CONFIG = {
   captacao:   { label: 'Captação & Qualificação', columns: { lead_captado: { title: 'Lead Captado', dotColor: 'bg-indigo-400' }, contato_realizado: { title: 'Contato Realizado', dotColor: 'bg-blue-400' }, qualificado: { title: 'Qualificado', dotColor: 'bg-emerald-400' } } },
-  comercial: { label: 'Comercial & Propostas', columns: { proposta_enviada: { title: 'Proposta Enviada', dotColor: 'bg-amber-400' }, reuniao_demo: { title: 'Reunião/Demo', dotColor: 'bg-orange-400' }, em_negociacao: { title: 'Em Negociação', dotColor: 'bg-fuchsia-500' } } },
-  fechamento:  { label: 'Fechamento & Entrega', columns: { contrato_aceito: { title: 'Contrato Aceito', dotColor: 'bg-emerald-500' }, desenvolvimento: { title: 'Em Desenvolvimento', dotColor: 'bg-cyan-500' }, projeto_entregue: { title: 'Projeto Entregue', dotColor: 'bg-slate-900' } } },
+  comercial: { label: 'Comercial & Propostas', columns: { proposta_enviada: { title: 'Proposta Enviada', dotColor: 'bg-amber-400' }, reuniao_demo: { title: 'Reunião/Apresentação', dotColor: 'bg-orange-400' }, em_negociacao: { title: 'Em Negociação', dotColor: 'bg-fuchsia-500' } } },
+  fechamento:  { label: 'Fechamento & Entrega', columns: { contrato_aceito: { title: 'Contrato Aceito', dotColor: 'bg-emerald-500' }, desenvolvimento: { title: 'Em Andamento', dotColor: 'bg-cyan-500' }, projeto_entregue: { title: 'Concluído', dotColor: 'bg-slate-900' } } },
   perdidos:  { label: 'Perdidos', columns: { perdido: { title: 'Não Conversos', dotColor: 'bg-rose-700' } } }
 };
 
@@ -37,7 +39,7 @@ const flattenAllLeads = (data) => {
   return results;
 };
 
-const CardMenu = ({ onEdit, onDelete, onToggle }) => {
+const CardMenu = ({ onEdit, onDelete, onProposal, onToggle }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -77,6 +79,9 @@ const CardMenu = ({ onEdit, onDelete, onToggle }) => {
           <button onClick={() => { setOpen(false); onEdit(); }} className="flex items-center gap-2.5 w-full px-4 py-3 text-[12px] font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors">
             Editar Lead
           </button>
+          <button onClick={() => { setOpen(false); onProposal(); }} className="flex items-center gap-2.5 w-full px-4 py-3 text-[12px] font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors">
+            Gerar Proposta
+          </button>
           <button onClick={() => { setOpen(false); onDelete(); }} className="flex items-center gap-2.5 w-full px-4 py-3 text-[12px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
             Excluir Lead
           </button>
@@ -92,7 +97,7 @@ const TEMP_BADGE = {
   frio: { cls: 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 border-slate-200 dark:border-slate-700', label: 'Frio' },
 };
 
-const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit }) => {
+const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal }) => {
   if (!item) return null;
 
   const currentIndex = STATUS_ORDER.indexOf(item.status_slug);
@@ -102,9 +107,10 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit }) 
 
   return (
     <div 
-      className={`bg-white dark:bg-slate-900 rounded-[24px] p-4 mb-5 border transition-all
+      className={`bg-white dark:bg-slate-900 rounded-[24px] p-4 mb-5 border transition-all relative group/card
         ${isDragging ? 'opacity-0' : 'shadow-sm hover:shadow-xl hover:-translate-y-1'}
-        border-slate-200 dark:border-slate-800 cursor-grab active:cursor-grabbing`}
+        border-slate-200 dark:border-slate-800
+        cursor-grab active:cursor-grabbing`}
     >
       <div className="flex items-start gap-3 w-full">
         <div className="w-10 h-10 rounded-[15px] bg-indigo-500 flex-shrink-0 flex items-center justify-center text-white font-[900] text-[15px]">
@@ -119,7 +125,7 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit }) 
               </span>
             )}
             <span className="text-indigo-500 font-[900] text-[9px] uppercase bg-indigo-50 px-2 py-0.5 rounded-lg">
-              {item.project_type || 'PROJETO'}
+              {item.project_type || 'SERVIÇO'}
             </span>
           </div>
         </div>
@@ -130,27 +136,34 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit }) 
         )}
       </div>
 
-      <div className="mt-4 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 p-2 rounded-2xl border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-1">
-          {currentIndex > 0 && (
-            <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex - 1]); }} className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7"/></svg>
-            </button>
-          )}
-          <span className="font-[900] text-[11px] text-slate-900 dark:text-white px-1">{formatCurrency(item.value)}</span>
-          {currentIndex < STATUS_ORDER.length - 1 && (
-            <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex + 1]); }} className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M9 5l7 7-7 7"/></svg>
-            </button>
-          )}
+       <div className="mt-4 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 p-2 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-1.5 ml-1">
+          <div className="text-[12px] font-black text-slate-800 dark:text-white">
+            {formatCurrency(item.value)}
+          </div>
+          <div 
+            className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[9px] font-black text-slate-500 dark:text-slate-400 border border-white dark:border-slate-800 shadow-sm"
+            title={`Responsável: ${item.owner_name}`}
+          >
+            {item.owner_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5">
+          {currentIndex > 0 && (
+            <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex - 1]); }} className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+          )}
+          {currentIndex < STATUS_ORDER.length - 1 && (
+            <button onClick={(e) => { e.stopPropagation(); onMove(item.id, STATUS_ORDER[currentIndex + 1]); }} className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:bg-slate-900 hover:text-white transition-all shadow-sm">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          )}
           <button 
             onClick={(e) => {
               e.stopPropagation();
-              const phone = item.phone?.replace(/\D/g, '');
-              if (phone) window.open(`https://wa.me/${phone.length === 11 ? '55' + phone : phone}`, '_blank');
+              if (onWhatsAppClick) onWhatsAppClick(item);
             }} 
             className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all shadow-sm"
             title="Falar no WhatsApp"
@@ -162,37 +175,58 @@ const KanbanCard = ({ item, isDragging, onDelete, onMove, onSchedule, onEdit }) 
           <button onClick={() => onSchedule(item)} className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-all shadow-sm">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
           </button>
-          <CardMenu onEdit={() => onEdit(item)} onDelete={() => onDelete(item.id)} />
+          <CardMenu onEdit={() => onEdit(item)} onDelete={() => onDelete(item.id)} onProposal={() => onProposal(item)} />
         </div>
       </div>
     </div>
   );
 };
 
-const SortableItem = ({ id, item, onDelete, onMove, onSchedule, onEdit }) => {
+const SortableItem = ({ id, item, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} {...attributes} {...listeners}>
-      <KanbanCard item={item} isDragging={isDragging} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} />
+      <KanbanCard item={item} isDragging={isDragging} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} />
     </div>
   );
 };
 
-const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEdit }) => {
+const SkeletonKanbanCard = () => (
+  <div className="bg-white dark:bg-slate-900 rounded-[24px] p-4 mb-5 border border-slate-200 dark:border-slate-800">
+    <div className="flex items-start gap-3">
+      <div className="w-10 h-10 rounded-[15px] skeleton flex-shrink-0" />
+      <div className="flex-1">
+        <div className="w-24 h-3 skeleton mb-2" />
+        <div className="w-16 h-2.5 skeleton opacity-50" />
+      </div>
+    </div>
+    <div className="mt-4 h-10 skeleton opacity-30 rounded-2xl" />
+  </div>
+);
+
+const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, loading }) => {
   const { setNodeRef } = useDroppable({ id: colId });
   return (
     <div ref={setNodeRef} className="flex-1 min-w-[350px] max-w-[350px] rounded-[30px] p-5 flex flex-col bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
       <div className="flex items-center gap-3 mb-6 px-1">
         <div className={`w-3 h-3 rounded-full ${col.dotColor}`}></div>
         <h3 className="font-[900] text-slate-800 dark:text-white text-[14px]">{col.title}</h3>
-        <div className="ml-auto bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg text-[10px] font-black text-slate-400 border border-slate-200 dark:border-slate-800">{items.length}</div>
+        <div className="ml-auto bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg text-[10px] font-black text-slate-400 border border-slate-200 dark:border-slate-800">{loading ? '...' : items.length}</div>
       </div>
       <div className="flex-1 overflow-y-auto custom-scrollbar pr-1">
-        <SortableContext id={colId} items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-          {items.map((item) => (
-            <SortableItem key={item.id} id={item.id} item={item} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} />
-          ))}
-        </SortableContext>
+        {loading ? (
+          <>
+            <SkeletonKanbanCard />
+            <SkeletonKanbanCard />
+            <SkeletonKanbanCard />
+          </>
+        ) : (
+          <SortableContext id={colId} items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
+            {items.map((item) => (
+              <SortableItem key={item.id} id={item.id} item={item} onDelete={onDelete} onMove={onMove} onSchedule={onSchedule} onEdit={onEdit} onWhatsAppClick={onWhatsAppClick} onProposal={onProposal} />
+            ))}
+          </SortableContext>
+        )}
       </div>
     </div>
   );
@@ -204,7 +238,9 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
   const [loading, setLoading] = useState(true);
   const [scheduleLead, setScheduleLead] = useState(null);
   const [editLead, setEditLead] = useState(null);
+  const [proposalLead, setProposalLead] = useState(null);
   const [activeId, setActiveId] = useState(null);
+  const [wppModalData, setWppModalData] = useState({ isOpen: false, contactName: '', contactPhone: '' });
 
   const fetchLeads = async () => {
     try {
@@ -266,6 +302,8 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
     setActiveId(null);
   };
 
+
+
   return (
     <>
       <header className="mb-10 flex flex-col md:flex-row justify-between items-center gap-6">
@@ -274,11 +312,21 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
             <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" /></svg>
           </div>
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Kanban de Projetos</h1>
-            <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão de Fluxo de TI</p>
+            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Pipeline de Vendas</h1>
+            <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão Comercial</p>
           </div>
         </div>
-        <button onClick={openModal} className="bg-indigo-600 hover:bg-black text-white px-10 py-5 rounded-[24px] text-[13px] font-black tracking-widest uppercase transition-all shadow-xl hover:-translate-y-1">ADICIONAR LEAD</button>
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div 
+            onClick={() => window.dispatchEvent(new CustomEvent('acrocrm-open-search'))}
+            className="flex-1 md:w-80 flex items-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-[22px] px-5 py-3 gap-3 cursor-pointer hover:bg-white dark:hover:bg-slate-800 transition-all group"
+          >
+            <svg className="w-5 h-5 text-slate-400 group-hover:text-indigo-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <span className="text-[13px] font-bold text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">Buscar leads, empresas...</span>
+            <kbd className="ml-auto hidden md:inline-block px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[9px] font-black text-slate-500">CTRL+K</kbd>
+          </div>
+          <button onClick={openModal} className="bg-indigo-600 hover:bg-black text-white px-10 py-5 rounded-[24px] text-[13px] font-black tracking-widest uppercase transition-all shadow-xl hover:-translate-y-1">ADICIONAR LEAD</button>
+        </div>
       </header>
 
       <div className="bg-white dark:bg-slate-900 p-2 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-sm flex gap-2 overflow-x-auto mb-8">
@@ -292,7 +340,7 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
       <div className="flex gap-6 min-h-[600px] overflow-x-auto pb-10">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd}>
           {Object.entries(TAB_CONFIG[activeTab].columns).map(([colId, col]) => (
-            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) }} onSchedule={setScheduleLead} onEdit={setEditLead} />
+            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} loading={loading} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) }} onSchedule={setScheduleLead} onEdit={setEditLead} onWhatsAppClick={(lead) => setWppModalData({ isOpen: true, contactName: lead.name, contactPhone: lead.phone })} onProposal={setProposalLead} />
           ))}
           <DragOverlay>
             {activeId ? <KanbanCard item={findItem(activeId)} isDragging={false} /> : null}
@@ -302,6 +350,14 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
 
       {scheduleLead && <ScheduleModal lead={scheduleLead} onClose={() => setScheduleLead(null)} />}
       {editLead && <EditLeadModal lead={editLead} onClose={() => setEditLead(null)} onSaved={triggerRefresh} />}
+      {proposalLead && <ProposalGenerator lead={proposalLead} onClose={() => setProposalLead(null)} />}
+      <WppTemplateModal 
+        isOpen={wppModalData.isOpen} 
+        onClose={() => setWppModalData({ ...wppModalData, isOpen: false })} 
+        contactName={wppModalData.contactName} 
+        contactPhone={wppModalData.contactPhone} 
+        templates={window.AcroCRMData?.settings?.wpp_templates || []}
+      />
     </>
   );
 };

@@ -8,10 +8,10 @@ export const UserProfile = () => {
             <div className="flex items-center gap-3 md:gap-4 bg-white dark:bg-slate-900 px-3 md:px-4 py-2 rounded-2xl border border-slate-200 dark:border-slate-800 transition-all group shadow-sm">
                 <div className="text-right hidden sm:block">
                     <p className="text-[13px] font-black text-slate-700 dark:text-white leading-tight">
-                        {userName || 'Desenvolvedor'}
+                        {userName || 'Consultor'}
                     </p>
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">
-                        {userEmail || 'AcroCRM IT'}
+                        {userEmail || 'AcroCRM'}
                     </p>
                 </div>
                 <div className="relative shrink-0">

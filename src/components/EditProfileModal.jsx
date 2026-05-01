@@ -17,7 +17,7 @@ export const EditProfileModal = ({ client, onClose, onSaved }) => {
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', company: '', role_title: '', segment: '',
     project_type: '', tech_stack: '', estimated_hours: '', value: '',
-    temperature: 'morno', project_desc: ''
+    temperature: 'morno', project_desc: '', is_active: 1
   });
   const [projectTypes, setProjectTypes] = useState(window.AcroCRMData?.settings?.project_types || []);
   const [saving, setSaving] = useState(false);
@@ -60,7 +60,8 @@ export const EditProfileModal = ({ client, onClose, onSaved }) => {
         estimated_hours: client.estimated_hours || '',
         value: client.lead_value ? maskCurrency(String(client.lead_value * 100)) : '',
         temperature: client.temperature || 'morno',
-        project_desc: client.project_desc || ''
+        project_desc: client.project_desc || '',
+        is_active: client.is_active !== undefined ? Number(client.is_active) : 1
       });
     }
   }, [client]);
@@ -166,27 +167,24 @@ export const EditProfileModal = ({ client, onClose, onSaved }) => {
             <IconField label="Segmento" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>}>
               <input type="text" value={formData.segment} onChange={e => set('segment', e.target.value)} placeholder="Segmento" className={INPUT_INNER} style={WP_RESET} />
             </IconField>
-            <IconField label="Valor do Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>}>
+            <IconField label="Valor do Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>}>
               <input type="text" value={formData.value} onChange={e => set('value', e.target.value)} placeholder="R$ 0,00" className={INPUT_INNER} style={WP_RESET} />
             </IconField>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Tipo de Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
+            <IconField label="Tipo de Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
               <select value={formData.project_type} onChange={e => set('project_type', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
                 <option value="">Selecione o Tipo...</option>
                 {projectTypes.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </IconField>
-            <IconField label="Stack Tecnológica" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>}>
-              <input type="text" value={formData.tech_stack} onChange={e => set('tech_stack', e.target.value)} placeholder="React, Node, etc." className={INPUT_INNER} style={WP_RESET} />
+            <IconField label="Detalhes / Observações" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>}>
+              <input type="text" value={formData.tech_stack} onChange={e => set('tech_stack', e.target.value)} placeholder="Informações complementares" className={INPUT_INNER} style={WP_RESET} />
             </IconField>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Horas Estimadas" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
-              <input type="number" value={formData.estimated_hours} onChange={e => set('estimated_hours', e.target.value)} placeholder="Ex: 120" className={INPUT_INNER} style={WP_RESET} />
-            </IconField>
             <IconField label="Temperatura" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>}>
               <select value={formData.temperature} onChange={e => set('temperature', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
                 <option value="quente">🔥 Quente</option>
@@ -194,10 +192,25 @@ export const EditProfileModal = ({ client, onClose, onSaved }) => {
                 <option value="frio">❄️ Frio</option>
               </select>
             </IconField>
+            <div>
+              <label className="block text-[11px] font-black text-indigo-600 uppercase tracking-[0.2em] mb-2">Status do Lead</label>
+              <div className="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[18px] py-3.5 px-5 shadow-sm">
+                <span className="text-[14px] font-semibold text-slate-800 dark:text-white flex-1">
+                  {formData.is_active === 1 ? 'Ativo' : 'Inativo'}
+                </span>
+                <button 
+                  type="button"
+                  onClick={() => set('is_active', formData.is_active === 1 ? 0 : 1)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formData.is_active === 1 ? 'bg-indigo-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.is_active === 1 ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            </div>
           </div>
 
-          <IconField label="Descrição do Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
-            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do projeto..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
+          <IconField label="Descrição do Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
+            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do serviço, entregas previstas, informações relevantes para a proposta comercial..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
           </IconField>
 
           <div className="flex gap-4 pt-4">

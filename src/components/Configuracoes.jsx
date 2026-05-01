@@ -14,7 +14,8 @@ const Icons = {
     dark: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>,
     manager: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2-2v10a2 2 0 002 2z" /></svg>,
     developer: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>,
-    edit: <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 00-2 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+    edit: <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 00-2 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>,
+    chat: <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
 };
 
 export const Configuracoes = () => {
@@ -24,12 +25,13 @@ export const Configuracoes = () => {
         wpp_phone: '',
         wpp_cta: 'Fale com a Equipe',
         wpp_msg: 'Olá, gostaria de um orçamento para meu projeto:',
+        wpp_templates: [],
         whitelabel_logo: '',
         theme_mode: 'dark',
         project_types: ['SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria'],
         permissions: {
             acro_manager: { label: 'Gerente', access: { kanban: true, clients: true, reports: true, settings: true } },
-            acro_dev: { label: 'Developer', access: { kanban: true, clients: true, reports: false, settings: false } }
+            acro_dev: { label: 'Consultor', access: { kanban: true, clients: true, reports: false, settings: false } }
         }
     });
     const [users, setUsers] = useState([]);
@@ -196,7 +198,16 @@ export const Configuracoes = () => {
         } catch (e) {}
     };
 
-    if (loading) return <div className="p-20 text-center font-bold text-slate-400">Carregando configurações...</div>;
+    const SkeletonSettings = () => (
+        <div className="max-w-2xl space-y-10">
+            <div className="h-20 skeleton opacity-30 rounded-[30px]" />
+            <div className="grid grid-cols-2 gap-6">
+                <div><div className="w-24 h-2 skeleton mb-3 ml-2" /><div className="h-14 skeleton rounded-[22px]" /></div>
+                <div><div className="w-24 h-2 skeleton mb-3 ml-2" /><div className="h-14 skeleton rounded-[22px]" /></div>
+            </div>
+            <div><div className="w-24 h-2 skeleton mb-3 ml-2" /><div className="h-40 skeleton rounded-[22px]" /></div>
+        </div>
+    );
 
     const modules = [
         { id: 'kanban', label: 'CRM Kanban' },
@@ -231,6 +242,7 @@ export const Configuracoes = () => {
             <div className="flex flex-wrap gap-2 mb-8 bg-white dark:bg-slate-800/50 p-2 rounded-[28px] border border-slate-200 dark:border-slate-800 w-fit">
                 {[
                     { id: 'whatsapp', label: 'WhatsApp Widget', icon: Icons.whatsapp },
+                    { id: 'wpp_templates', label: 'Templates Msg', icon: Icons.chat },
                     { id: 'whitelabel', label: 'Branding', icon: Icons.branding },
                     { id: 'users', label: 'Perfis de Acesso', icon: Icons.security },
                     { id: 'project_types', label: 'Projetos', icon: Icons.projects },
@@ -244,7 +256,11 @@ export const Configuracoes = () => {
             </div>
 
             <div className="w-full flex-1 border border-slate-200 dark:border-slate-800 rounded-[40px] bg-white dark:bg-slate-900 p-10 overflow-y-auto custom-scrollbar shadow-sm">
-                {activeTab === 'whatsapp' && (
+                {loading ? (
+                    <SkeletonSettings />
+                ) : (
+                    <>
+                        {activeTab === 'whatsapp' && (
                     <div className="max-w-2xl space-y-10 animate-in fade-in duration-500">
                         <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 p-6 rounded-[30px] border border-slate-100 dark:border-slate-800">
                             <div>
@@ -277,6 +293,74 @@ export const Configuracoes = () => {
                                     <textarea value={settings.wpp_msg} onChange={e => setSettings({...settings, wpp_msg: e.target.value})} rows="4" className={INPUT_INNER} style={WP_INPUT_RESET} placeholder="Olá, gostaria de saber mais..." />
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                )}
+                
+                {activeTab === 'wpp_templates' && (
+                    <div className="max-w-3xl space-y-8 animate-in fade-in duration-500">
+                        <div className="flex justify-between items-center mb-6">
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-800 dark:text-white">Templates de Mensagem</h3>
+                                <p className="text-[11px] text-slate-400 font-bold uppercase mt-1">Crie mensagens rápidas para enviar pelo WhatsApp</p>
+                            </div>
+                            <button onClick={() => {
+                                const newTemplates = [...(settings.wpp_templates || []), { id: Date.now().toString(), title: '', message: '' }];
+                                setSettings({...settings, wpp_templates: newTemplates});
+                            }} className="bg-indigo-600 hover:bg-black text-white px-6 py-3 rounded-[20px] text-[11px] font-black uppercase transition-all shadow-md">
+                                Adicionar Template
+                            </button>
+                        </div>
+
+                        <div className="space-y-6">
+                            {(!settings.wpp_templates || settings.wpp_templates.length === 0) ? (
+                                <div className="text-center py-10 bg-slate-50 dark:bg-slate-800/30 rounded-[30px] border border-slate-200 dark:border-slate-800">
+                                    <p className="text-slate-400 text-[13px] font-medium">Nenhum template criado. Adicione o primeiro para acelerar seu atendimento.</p>
+                                </div>
+                            ) : settings.wpp_templates.map((tpl, index) => (
+                                <div key={tpl.id} className="p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-[30px] space-y-4">
+                                    <div className="flex justify-between items-center">
+                                        <div className="flex-1 mr-4">
+                                            <input 
+                                                type="text" 
+                                                value={tpl.title} 
+                                                onChange={(e) => {
+                                                    const newTpls = [...settings.wpp_templates];
+                                                    newTpls[index].title = e.target.value;
+                                                    setSettings({...settings, wpp_templates: newTpls});
+                                                }}
+                                                placeholder="Título do Template (ex: Boas Vindas)" 
+                                                className="w-full bg-transparent outline-none text-slate-800 dark:text-white font-bold text-lg placeholder:text-slate-300 dark:placeholder:text-slate-600"
+                                            />
+                                        </div>
+                                        <button 
+                                            onClick={() => {
+                                                const newTpls = settings.wpp_templates.filter(t => t.id !== tpl.id);
+                                                setSettings({...settings, wpp_templates: newTpls});
+                                            }}
+                                            className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-all"
+                                            title="Excluir Template"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        </button>
+                                    </div>
+                                    <div className={INPUT_CONTAINER}>
+                                        <textarea 
+                                            value={tpl.message} 
+                                            onChange={(e) => {
+                                                const newTpls = [...settings.wpp_templates];
+                                                newTpls[index].message = e.target.value;
+                                                setSettings({...settings, wpp_templates: newTpls});
+                                            }}
+                                            rows="3" 
+                                            className={INPUT_INNER} 
+                                            style={WP_INPUT_RESET} 
+                                            placeholder="Olá {{nome}}, tudo bem? ..." 
+                                        />
+                                    </div>
+                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest pl-2">Use {'{{nome}}'} para inserir o nome do contato automaticamente</p>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -438,6 +522,8 @@ export const Configuracoes = () => {
                             ))}
                         </div>
                     </div>
+                        )}
+                    </>
                 )}
             </div>
 
@@ -473,8 +559,8 @@ export const Configuracoes = () => {
                                 <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Cargo / Acesso</label>
                                 <div className={INPUT_CONTAINER}>
                                     <select value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})} className={INPUT_INNER} style={WP_INPUT_RESET}>
-                                        <option value="acro_dev">Desenvolvedor (Dev)</option>
-                                        <option value="acro_manager">Gerente de Projetos</option>
+                                        <option value="acro_dev">Consultor</option>
+                                        <option value="acro_manager">Gerente</option>
                                         {editingUser?.role === 'administrator' && <option value="administrator">Administrador</option>}
                                     </select>
                                 </div>

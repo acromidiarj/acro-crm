@@ -13,36 +13,49 @@ const IconField = ({ label, icon, children }) => (
   </div>
 );
 
+import { ProposalGenerator } from './ProposalGenerator';
+
 export const EditLeadModal = ({ lead, onClose, onSaved }) => {
+  const [showProposal, setShowProposal] = useState(false);
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', company: '', role_title: '', segment: '',
     project_type: '', tech_stack: '', estimated_hours: '', value: '',
-    temperature: 'morno', project_desc: ''
+    temperature: 'morno', project_desc: '', is_active: 1, owner_id: 0
   });
   const [projectTypes, setProjectTypes] = useState(window.AcroCRMData?.settings?.project_types || []);
+  const [eligibleUsers, setEligibleUsers] = useState([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (lead) {
       document.body.style.overflow = 'hidden';
-      loadProjectTypes();
+      loadInitialData();
     } else {
       document.body.style.overflow = 'unset';
     }
     return () => { document.body.style.overflow = 'unset'; };
   }, [lead]);
 
-  const loadProjectTypes = async () => {
+  const loadInitialData = async () => {
     try {
-      const res = await fetch(`${window.AcroCRMData.apiUrl}/settings`, {
+      // Load Settings
+      const settingsRes = await fetch(`${window.AcroCRMData.apiUrl}/settings`, {
         headers: { 'X-WP-Nonce': window.AcroCRMData.nonce }
       });
-      const data = await res.json();
-      if (data.project_types) {
-        setProjectTypes(data.project_types);
+      const settingsData = await settingsRes.json();
+      if (settingsData.project_types) {
+        setProjectTypes(settingsData.project_types);
       }
+
+      // Load Users for attribution
+      const usersRes = await fetch(`${window.AcroCRMData.apiUrl}/users`, {
+        headers: { 'X-WP-Nonce': window.AcroCRMData.nonce }
+      });
+      const usersData = await usersRes.json();
+      setEligibleUsers(usersData || []);
+
     } catch (e) {
-      console.error("Erro ao carregar tipos de projeto:", e);
+      console.error("Erro ao carregar dados iniciais:", e);
     }
   };
 
@@ -58,9 +71,11 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
         project_type: lead.project_type || '',
         tech_stack: lead.tech_stack || '',
         estimated_hours: lead.estimated_hours || '',
-        value: lead.value || '',
+        value: lead.value ? maskCurrency(String(lead.value * 100)) : '',
         temperature: lead.temperature || 'morno',
-        project_desc: lead.project_desc || ''
+        project_desc: lead.project_desc || '',
+        is_active: lead.is_active !== undefined ? Number(lead.is_active) : 1,
+        owner_id: lead.owner_id || 0
       });
     }
   }, [lead]);
@@ -123,7 +138,7 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
         <div className="bg-slate-900 px-8 py-6 flex items-center justify-between shrink-0">
           <div>
             <h3 className="text-xl font-bold text-white">Editar Lead</h3>
-            <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">ID: #{lead.id}</p>
+            <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Lead ID: #{lead.id}</p>
           </div>
           <button onClick={onClose} className="text-white/50 hover:text-white transition-colors">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -150,7 +165,7 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Tipo de Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
+            <IconField label="Tipo de Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>}>
               <select value={formData.project_type} onChange={e => set('project_type', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
                 <option value="">Selecione o Tipo...</option>
                 {projectTypes.map(t => <option key={t} value={t}>{t}</option>)}
@@ -160,18 +175,30 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
               <input type="text" value={formData.value} onChange={e => set('value', e.target.value)} placeholder="R$ 0,00" className={INPUT_INNER} style={WP_RESET} />
             </IconField>
           </div>
-
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Stack Tecnológica" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>}>
-              <input type="text" value={formData.tech_stack} onChange={e => set('tech_stack', e.target.value)} placeholder="React, Node, etc." className={INPUT_INNER} style={WP_RESET} />
+            <IconField label="Detalhes / Observações" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>}>
+              <input type="text" value={formData.tech_stack} onChange={e => set('tech_stack', e.target.value)} placeholder="Informações complementares" className={INPUT_INNER} style={WP_RESET} />
             </IconField>
-            <IconField label="Horas Estimadas" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
-              <input type="number" value={formData.estimated_hours} onChange={e => set('estimated_hours', e.target.value)} placeholder="Ex: 120" className={INPUT_INNER} style={WP_RESET} />
-            </IconField>
+            
+            {(window.AcroCRMData.userRole === 'administrator' || window.AcroCRMData.userRole === 'acro_manager') && (
+              <IconField label="Responsável" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>}>
+                <select value={formData.owner_id} onChange={e => set('owner_id', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
+                  <option value="0">Sem Atribuição</option>
+                  {eligibleUsers.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+              </IconField>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <IconField label="Temperatura" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>}>
+            <IconField label="Status do Lead" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
+              <select value={formData.is_active} onChange={e => set('is_active', Number(e.target.value))} className={INPUT_INNER} style={WP_RESET}>
+                <option value={1}>Ativo</option>
+                <option value={0}>Inativo / Perdido</option>
+              </select>
+            </IconField>
+            <IconField label="Temperatura" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.99 7.99 0 0120 13a7.98 7.98 0 01-2.343 5.657z"/></svg>}>
               <select value={formData.temperature} onChange={e => set('temperature', e.target.value)} className={INPUT_INNER} style={WP_RESET}>
                 <option value="frio">Frio</option>
                 <option value="morno">Morno</option>
@@ -180,8 +207,8 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
             </IconField>
           </div>
 
-          <IconField label="Descrição do Projeto" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
-            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do projeto, funcionalidades principais..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
+          <IconField label="Descrição do Serviço" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h7"/></svg>}>
+            <textarea value={formData.project_desc} onChange={e => set('project_desc', e.target.value)} placeholder="Detalhes do serviço, entregas previstas, informações relevantes para a proposta comercial..." rows={3} className={INPUT_INNER} style={WP_RESET}></textarea>
           </IconField>
 
           <div className="flex gap-4 pt-4">
@@ -192,6 +219,7 @@ export const EditLeadModal = ({ lead, onClose, onSaved }) => {
           </div>
         </form>
       </div>
+      {showProposal && <ProposalGenerator lead={lead} onClose={() => setShowProposal(false)} />}
     </div>
   );
 };
