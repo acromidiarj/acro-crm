@@ -100,6 +100,105 @@ class AcroCRM_DB {
         dbDelta( $sql_timeline );
         dbDelta( $sql_reminders );
 
+        // 5. Ordens de Serviço (OS)
+        $table_os = $wpdb->prefix . 'acro_os';
+        $sql_os = "CREATE TABLE {$table_os} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            client_id bigint(20) unsigned NOT NULL,
+            pro_id bigint(20) unsigned DEFAULT 0 NOT NULL,
+            status varchar(50) DEFAULT 'aberta' NOT NULL,
+            value decimal(15,2) DEFAULT '0.00' NOT NULL,
+            description text,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
+            due_date datetime DEFAULT NULL,
+            completed_at datetime DEFAULT NULL,
+            PRIMARY KEY  (id),
+            KEY client_id (client_id),
+            KEY pro_id (pro_id),
+            KEY status (status)
+        ) {$charset_collate};";
+
+        // 6. Tarefas / Checklist de OS
+        $table_tasks = $wpdb->prefix . 'acro_os_tasks';
+        $sql_tasks = "CREATE TABLE {$table_tasks} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            os_id bigint(20) unsigned NOT NULL,
+            description varchar(255) NOT NULL,
+            is_completed tinyint(1) DEFAULT 0 NOT NULL,
+            PRIMARY KEY  (id),
+            KEY os_id (os_id)
+        ) {$charset_collate};";
+
+        // 7. Contratos e Assinaturas (Recorrência)
+        $table_contracts = $wpdb->prefix . 'acro_contracts';
+        $sql_contracts = "CREATE TABLE {$table_contracts} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            client_id bigint(20) unsigned NOT NULL,
+            service_id bigint(20) unsigned NOT NULL,
+            value decimal(15,2) DEFAULT '0.00' NOT NULL,
+            periodicity varchar(30) DEFAULT 'mensal' NOT NULL,
+            status varchar(30) DEFAULT 'ativo' NOT NULL,
+            start_date datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
+            next_billing_date datetime DEFAULT NULL,
+            PRIMARY KEY  (id),
+            KEY client_id (client_id),
+            KEY status (status)
+        ) {$charset_collate};";
+
+        // 8. Contas a Receber
+        $table_receivable = $wpdb->prefix . 'acro_accounts_receivable';
+        $sql_receivable = "CREATE TABLE {$table_receivable} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            client_id bigint(20) unsigned NOT NULL,
+            origin_type varchar(50) DEFAULT 'manual' NOT NULL,
+            origin_id bigint(20) unsigned DEFAULT 0 NOT NULL,
+            description text,
+            value decimal(15,2) DEFAULT '0.00' NOT NULL,
+            due_date datetime NOT NULL,
+            payment_date datetime DEFAULT NULL,
+            status varchar(30) DEFAULT 'pendente' NOT NULL,
+            PRIMARY KEY  (id),
+            KEY client_id (client_id),
+            KEY status (status),
+            KEY due_date (due_date)
+        ) {$charset_collate};";
+
+        // 9. Contas a Pagar
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        $sql_payable = "CREATE TABLE {$table_payable} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            pro_id bigint(20) unsigned DEFAULT 0 NOT NULL,
+            category varchar(50) DEFAULT 'geral' NOT NULL,
+            description text,
+            value decimal(15,2) DEFAULT '0.00' NOT NULL,
+            due_date datetime NOT NULL,
+            payment_date datetime DEFAULT NULL,
+            status varchar(30) DEFAULT 'pendente' NOT NULL,
+            PRIMARY KEY  (id),
+            KEY pro_id (pro_id),
+            KEY status (status),
+            KEY due_date (due_date)
+        ) {$charset_collate};";
+
+        // 10. Logs de Auditoria
+        $table_audit = $wpdb->prefix . 'acro_audit_logs';
+        $sql_audit = "CREATE TABLE {$table_audit} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            user_id bigint(20) unsigned NOT NULL,
+            action varchar(100) NOT NULL,
+            details text,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
+            PRIMARY KEY  (id),
+            KEY user_id (user_id)
+        ) {$charset_collate};";
+
+        dbDelta( $sql_os );
+        dbDelta( $sql_tasks );
+        dbDelta( $sql_contracts );
+        dbDelta( $sql_receivable );
+        dbDelta( $sql_payable );
+        dbDelta( $sql_audit );
+
         // Fallback Manual p/ Colunas Adicionais
         $column_company = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM {$table_clients} LIKE %s", 'company' ) );
         if ( empty( $column_company ) ) {
@@ -160,5 +259,19 @@ class AcroCRM_DB {
         $wpdb->query("DROP TABLE IF EXISTS {$table_timeline}");
         $wpdb->query("DROP TABLE IF EXISTS {$table_leads}");
         $wpdb->query("DROP TABLE IF EXISTS {$table_clients}");
+    }
+
+    public static function log_action($user_id, $action, $details = '') {
+        global $wpdb;
+        $wpdb->insert(
+            $wpdb->prefix . 'acro_audit_logs',
+            array(
+                'user_id' => $user_id,
+                'action' => $action,
+                'details' => $details,
+                'created_at' => current_time('mysql')
+            ),
+            array('%d', '%s', '%s', '%s')
+        );
     }
 }

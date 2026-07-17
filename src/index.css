@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 #acrocrm-react-root {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   background-color: transparent;
   @apply text-slate-800 min-h-screen;
 }
@@ -36,6 +36,11 @@
 .dark #acrocrm-react-root input,
 .dark #acrocrm-react-root textarea,
 .dark #acrocrm-react-root select {
+  color: #ffffff !important;
+}
+
+.dark #acrocrm-react-root option {
+  background-color: #0f172a !important; /* slate-900 */
   color: #ffffff !important;
 }
 

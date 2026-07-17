@@ -124,14 +124,14 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
 
     return (
         <div className="w-full flex flex-col">
-            <header className="mb-10 w-full flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-                <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 bg-slate-900 rounded-[24px] flex items-center justify-center shadow-2xl">
-                        <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 mb-6">
+                <div className="flex items-center gap-4 sm:gap-5">
+                    <div className="w-12 h-12 md:w-16 md:h-16 bg-indigo-600 dark:bg-slate-900 rounded-[18px] md:rounded-[24px] flex items-center justify-center shadow-2xl ring-4 md:ring-8 ring-slate-50 dark:ring-slate-800 shrink-0">
+                        <svg className="w-6 h-6 md:w-8 md:h-8 text-white dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                     </div>
                     <div>
-                        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Base de Clientes</h1>
-                        <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão de Contas e Contatos</p>
+                        <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Base de Clientes</h1>
+                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Gestão de Contas e Contatos</p>
                     </div>
                 </div>
                 

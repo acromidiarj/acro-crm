@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       input: 'src/index.jsx',
       output: {
+        format: 'iife',
         entryFileNames: 'acrocrm-app.js',
         assetFileNames: 'acrocrm-app.[ext]',
       },

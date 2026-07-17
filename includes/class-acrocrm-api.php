@@ -223,6 +223,108 @@ class AcroCRM_API {
             'callback'            => array( $this, 'upload_logo' ),
             'permission_callback' => array( $this, 'check_write_permission' ),
         ));
+
+        // ERP - Dashboard
+        register_rest_route($this->namespace, '/erp-dashboard', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_erp_dashboard_data'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+
+        // ERP - Profissionais
+        register_rest_route($this->namespace, '/pros', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_pros'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/pros', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_pro'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+
+        // ERP - Serviços
+        register_rest_route($this->namespace, '/services', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_services'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/services', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_service'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+
+        // ERP - Ordens de Serviço (OS)
+        register_rest_route($this->namespace, '/os', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_os_list'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/os', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_os'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/os/(?P<id>\d+)/status', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'update_os_status'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/os/(?P<id>\d+)/tasks', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_os_tasks'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/os/(?P<id>\d+)/tasks', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'update_os_tasks'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+
+        // ERP - Contratos / Recorrência
+        register_rest_route($this->namespace, '/contracts', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_contracts'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/contracts', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_contract'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/contracts/(?P<id>\d+)', array(
+            'methods' => 'PUT',
+            'callback' => array($this, 'update_contract'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/contracts/(?P<id>\d+)', array(
+            'methods' => 'DELETE',
+            'callback' => array($this, 'delete_contract'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/contracts/cron', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'run_contracts_billing_cron'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+
+        // ERP - Financeiro
+        register_rest_route($this->namespace, '/finance', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_finance_transactions'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/finance', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_finance_transaction'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/finance/batch-action', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'execute_finance_batch_action'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
     }
 
     public function check_permission() {
@@ -949,7 +1051,7 @@ class AcroCRM_API {
     public static function send_lead_notification( $data ) {
         $to = get_option( 'admin_email' );
         $subject = '🚀 Novo Lead: ' . $data['name'];
-        $msg = "Novo lead captado:\n\nNome: {$data['name']}\nEmail: {$data['email']}\nEmpresa: {$data['company']}\nTelefone: {$data['phone']}\n\nVer no Painel: " . admin_url('admin.php?page=acrocrm-dashboard');
+        $msg = "Novo lead captado:\n\nNome: {$data['name']}\nEmail: {$data['email']}\nEmpresa: {$data['company']}\nTelefone: {$data['phone']}\n\nVer no Painel: " . home_url('/crm');
         wp_mail( $to, $subject, $msg );
     }
 
@@ -991,5 +1093,542 @@ class AcroCRM_API {
         // O próximo é o index + 1 (circular)
         $next_index = ($found_index + 1) % count($users);
         return $users[$next_index]->ID;
+    }
+
+    /**
+     * ERP API Methods
+     */
+    public function get_erp_dashboard_data() {
+        global $wpdb;
+        $table_os = $wpdb->prefix . 'acro_os';
+        $table_receivable = $wpdb->prefix . 'acro_accounts_receivable';
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+
+        $os_abertas = $wpdb->get_var("SELECT COUNT(*) FROM {$table_os} WHERE status = 'aberta'") ?: 0;
+        $os_execucao = $wpdb->get_var("SELECT COUNT(*) FROM {$table_os} WHERE status = 'execucao'") ?: 0;
+        $os_concluidas = $wpdb->get_var("SELECT COUNT(*) FROM {$table_os} WHERE status = 'concluida'") ?: 0;
+
+        $total_receber = $wpdb->get_var("SELECT SUM(value) FROM {$table_receivable} WHERE status = 'pendente'") ?: 0;
+        $total_recebido_mes = $wpdb->get_var("SELECT SUM(value) FROM {$table_receivable} WHERE status = 'pago' AND MONTH(payment_date) = MONTH(CURRENT_DATE()) AND YEAR(payment_date) = YEAR(CURRENT_DATE())") ?: 0;
+        
+        $total_pagar = $wpdb->get_var("SELECT SUM(value) FROM {$table_payable} WHERE status = 'pendente'") ?: 0;
+        $total_pago_mes = $wpdb->get_var("SELECT SUM(value) FROM {$table_payable} WHERE status = 'pago' AND MONTH(payment_date) = MONTH(CURRENT_DATE()) AND YEAR(payment_date) = YEAR(CURRENT_DATE())") ?: 0;
+
+        $table_audit = $wpdb->prefix . 'acro_audit_logs';
+        $logs = $wpdb->get_results("SELECT l.*, u.display_name FROM {$table_audit} l LEFT JOIN {$wpdb->users} u ON l.user_id = u.ID ORDER BY l.created_at DESC LIMIT 5");
+
+        return rest_ensure_response(array(
+            'os' => array(
+                'aberta' => intval($os_abertas),
+                'execucao' => intval($os_execucao),
+                'concluida' => intval($os_concluidas)
+            ),
+            'financial' => array(
+                'receivable_pending' => floatval($total_receber),
+                'receivable_paid_month' => floatval($total_recebido_mes),
+                'payable_pending' => floatval($total_pagar),
+                'payable_paid_month' => floatval($total_pago_mes),
+            ),
+            'audit' => $logs
+        ));
+    }
+
+    public function get_pros() {
+        $posts = get_posts(array('post_type' => 'acro_pro', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+        $data = array();
+        foreach ($posts as $post) {
+            $data[] = array(
+                'id' => $post->ID,
+                'name' => $post->post_title,
+                'specialty' => get_post_meta($post->ID, 'pro_specialty', true),
+                'commission_rate' => floatval(get_post_meta($post->ID, 'pro_commission_rate', true) ?: 0),
+                'phone' => get_post_meta($post->ID, 'pro_phone', true),
+            );
+        }
+        return rest_ensure_response($data);
+    }
+
+    public function create_pro($request) {
+        $name = sanitize_text_field($request->get_param('name'));
+        if (empty($name)) {
+            return new WP_Error('missing_field', 'Nome é obrigatório.', array('status' => 400));
+        }
+        $post_id = wp_insert_post(array(
+            'post_title' => $name,
+            'post_type' => 'acro_pro',
+            'post_status' => 'publish'
+        ));
+        if (is_wp_error($post_id)) return $post_id;
+
+        update_post_meta($post_id, 'pro_specialty', sanitize_text_field($request->get_param('specialty')));
+        update_post_meta($post_id, 'pro_commission_rate', floatval($request->get_param('commission_rate')));
+        update_post_meta($post_id, 'pro_phone', sanitize_text_field($request->get_param('phone')));
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Criar Profissional', "Especialista ID: {$post_id}");
+        return rest_ensure_response(array('id' => $post_id, 'name' => $name));
+    }
+
+    public function get_services() {
+        $posts = get_posts(array('post_type' => 'acro_service', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+        $data = array();
+        foreach ($posts as $post) {
+            $data[] = array(
+                'id' => $post->ID,
+                'name' => $post->post_title,
+                'price' => floatval(get_post_meta($post->ID, 'service_price', true) ?: 0),
+                'duration' => intval(get_post_meta($post->ID, 'service_duration', true) ?: 60),
+            );
+        }
+        return rest_ensure_response($data);
+    }
+
+    public function create_service($request) {
+        $name = sanitize_text_field($request->get_param('name'));
+        if (empty($name)) {
+            return new WP_Error('missing_field', 'Nome é obrigatório.', array('status' => 400));
+        }
+        $post_id = wp_insert_post(array(
+            'post_title' => $name,
+            'post_type' => 'acro_service',
+            'post_status' => 'publish'
+        ));
+        if (is_wp_error($post_id)) return $post_id;
+
+        update_post_meta($post_id, 'service_price', floatval($request->get_param('price')));
+        update_post_meta($post_id, 'service_duration', intval($request->get_param('duration')));
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Criar Serviço', "Serviço ID: {$post_id}");
+        return rest_ensure_response(array('id' => $post_id, 'name' => $name));
+    }
+
+    public function get_os_list() {
+        global $wpdb;
+        $table_os = $wpdb->prefix . 'acro_os';
+        $results = $wpdb->get_results("SELECT * FROM {$table_os} ORDER BY created_at DESC");
+        
+        $data = array();
+        foreach ($results as $row) {
+            $data[] = array(
+                'id' => intval($row->id),
+                'client_id' => intval($row->client_id),
+                // Buscar nome do cliente da tabela customizada acro_clients do CRM!
+                'client_name' => $wpdb->get_var($wpdb->prepare("SELECT name FROM {$wpdb->prefix}acro_clients WHERE id = %d", $row->client_id)) ?: 'Cliente Removido',
+                'pro_id' => intval($row->pro_id),
+                'pro_name' => get_the_title($row->pro_id) ?: 'Não Atribuído',
+                'status' => $row->status,
+                'value' => floatval($row->value),
+                'description' => $row->description,
+                'created_at' => $row->created_at,
+                'due_date' => $row->due_date,
+                'completed_at' => $row->completed_at,
+            );
+        }
+        return rest_ensure_response($data);
+    }
+
+    public function create_os($request) {
+        global $wpdb;
+        $client_id = intval($request->get_param('client_id'));
+        $value = floatval($request->get_param('value'));
+
+        if (empty($client_id)) {
+            return new WP_Error('missing_field', 'Cliente é obrigatório.', array('status' => 400));
+        }
+
+        $wpdb->insert(
+            $wpdb->prefix . 'acro_os',
+            array(
+                'client_id' => $client_id,
+                'pro_id' => intval($request->get_param('pro_id') ?: 0),
+                'status' => 'aberta',
+                'value' => $value,
+                'description' => sanitize_text_field($request->get_param('description')),
+                'due_date' => sanitize_text_field($request->get_param('due_date')),
+                'created_at' => current_time('mysql')
+            ),
+            array('%d', '%d', '%s', '%f', '%s', '%s', '%s')
+        );
+
+        $os_id = $wpdb->insert_id;
+
+        $tasks = $request->get_param('tasks');
+        if (is_array($tasks)) {
+            foreach ($tasks as $task_desc) {
+                $wpdb->insert(
+                    $wpdb->prefix . 'acro_os_tasks',
+                    array('os_id' => $os_id, 'description' => sanitize_text_field($task_desc), 'is_completed' => 0),
+                    array('%d', '%s', '%d')
+                );
+            }
+        }
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Criar OS', "OS ID: {$os_id}, Valor: R$ {$value}");
+        return rest_ensure_response(array('success' => true, 'id' => $os_id));
+    }
+
+    public function update_os_status($request) {
+        global $wpdb;
+        $os_id = intval($request->get_param('id'));
+        $new_status = sanitize_text_field($request->get_param('status'));
+
+        $table_os = $wpdb->prefix . 'acro_os';
+        $os = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table_os} WHERE id = %d", $os_id));
+
+        if (!$os) {
+            return new WP_Error('not_found', 'Ordem de Serviço não encontrada.', array('status' => 404));
+        }
+
+        $update_data = array('status' => $new_status);
+        if ($new_status === 'concluida') {
+            $update_data['completed_at'] = current_time('mysql');
+
+            // 1. Contas a Receber
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_accounts_receivable',
+                array(
+                    'client_id' => $os->client_id,
+                    'origin_type' => 'os',
+                    'origin_id' => $os_id,
+                    'description' => "Faturamento da OS #{$os_id}",
+                    'value' => $os->value,
+                    'due_date' => date('Y-m-d H:i:s', strtotime('+3 days')),
+                    'status' => 'pendente'
+                ),
+                array('%d', '%s', '%d', '%s', '%f', '%s', '%s')
+            );
+
+            // 2. Comissão do profissional
+            if ($os->pro_id > 0) {
+                $commission_rate = floatval(get_post_meta($os->pro_id, 'pro_commission_rate', true) ?: 0);
+                if ($commission_rate > 0) {
+                    $commission_val = ($os->value * $commission_rate) / 100;
+                    $wpdb->insert(
+                        $wpdb->prefix . 'acro_accounts_payable',
+                        array(
+                            'pro_id' => $os->pro_id,
+                            'category' => 'comissao',
+                            'description' => "Comissão da OS #{$os_id} (Taxa: {$commission_rate}%)",
+                            'value' => $commission_val,
+                            'due_date' => date('Y-m-d H:i:s', strtotime('+10 days')),
+                            'status' => 'pendente'
+                        ),
+                        array('%d', '%s', '%s', '%f', '%s', '%s')
+                    );
+                }
+            }
+        }
+
+        $wpdb->update($table_os, $update_data, array('id' => $os_id));
+        AcroCRM_DB::log_action(get_current_user_id(), 'Alterar Status OS', "OS ID: {$os_id} alterada para {$new_status}");
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function get_os_tasks($request) {
+        global $wpdb;
+        $os_id = intval($request->get_param('id'));
+        $tasks = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}acro_os_tasks WHERE os_id = %d", $os_id));
+        return rest_ensure_response($tasks);
+    }
+
+    public function update_os_tasks($request) {
+        global $wpdb;
+        $os_id = intval($request->get_param('id'));
+        $tasks = $request->get_param('tasks');
+
+        if (is_array($tasks)) {
+            $existing_ids = array();
+            foreach ($tasks as $task) {
+                if (!empty($task['id']) && is_numeric($task['id'])) {
+                    $existing_ids[] = intval($task['id']);
+                }
+            }
+            
+            if (!empty($existing_ids)) {
+                $ids_str = implode(',', $existing_ids);
+                $wpdb->query("DELETE FROM {$wpdb->prefix}acro_os_tasks WHERE os_id = $os_id AND id NOT IN ($ids_str)");
+            } else {
+                $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}acro_os_tasks WHERE os_id = %d", $os_id));
+            }
+
+            foreach ($tasks as $task) {
+                if (!empty($task['id']) && is_numeric($task['id'])) {
+                    $wpdb->update(
+                        $wpdb->prefix . 'acro_os_tasks',
+                        array(
+                            'is_completed' => intval($task['is_completed'] ?? 0),
+                            'description' => sanitize_text_field($task['description'] ?? '')
+                        ),
+                        array('id' => intval($task['id']), 'os_id' => $os_id)
+                    );
+                } else {
+                    $wpdb->insert(
+                        $wpdb->prefix . 'acro_os_tasks',
+                        array(
+                            'os_id' => $os_id, 
+                            'description' => sanitize_text_field($task['description'] ?? ''), 
+                            'is_completed' => intval($task['is_completed'] ?? 0)
+                        ),
+                        array('%d', '%s', '%d')
+                    );
+                }
+            }
+        } else {
+            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}acro_os_tasks WHERE os_id = %d", $os_id));
+        }
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function get_contracts() {
+        global $wpdb;
+        $results = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}acro_contracts ORDER BY start_date DESC");
+        $data = array();
+        foreach ($results as $row) {
+            $data[] = array(
+                'id' => intval($row->id),
+                'client_id' => intval($row->client_id),
+                'client_name' => $wpdb->get_var($wpdb->prepare("SELECT name FROM {$wpdb->prefix}acro_clients WHERE id = %d", $row->client_id)) ?: 'Cliente',
+                'service_id' => intval($row->service_id),
+                'service_name' => get_the_title($row->service_id),
+                'value' => floatval($row->value),
+                'periodicity' => $row->periodicity,
+                'status' => $row->status,
+                'start_date' => $row->start_date,
+                'next_billing_date' => $row->next_billing_date,
+            );
+        }
+        return rest_ensure_response($data);
+    }
+
+    public function create_contract($request) {
+        global $wpdb;
+        $client_id = intval($request->get_param('client_id'));
+        $service_id = intval($request->get_param('service_id'));
+        $value = floatval($request->get_param('value'));
+        $periodicity = sanitize_text_field($request->get_param('periodicity'));
+
+        if (empty($client_id) || empty($service_id)) {
+            return new WP_Error('missing_fields', 'Selecione o cliente e o serviço.', array('status' => 400));
+        }
+
+        $next_date = date('Y-m-d H:i:s', strtotime('+1 month'));
+        if ($periodicity === 'semanal') {
+            $next_date = date('Y-m-d H:i:s', strtotime('+7 days'));
+        } elseif ($periodicity === 'trimestral') {
+            $next_date = date('Y-m-d H:i:s', strtotime('+3 months'));
+        }
+
+        $wpdb->insert(
+            $wpdb->prefix . 'acro_contracts',
+            array(
+                'client_id' => $client_id,
+                'service_id' => $service_id,
+                'value' => $value,
+                'periodicity' => $periodicity,
+                'status' => 'ativo',
+                'start_date' => current_time('mysql'),
+                'next_billing_date' => $next_date
+            ),
+            array('%d', '%d', '%f', '%s', '%s', '%s', '%s')
+        );
+
+        $contract_id = $wpdb->insert_id;
+        AcroCRM_DB::log_action(get_current_user_id(), 'Criar Contrato', "Contrato ID: {$contract_id}, Período: {$periodicity}");
+        return rest_ensure_response(array('success' => true, 'id' => $contract_id));
+    }
+
+    public function update_contract($request) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+        $client_id = intval($request->get_param('client_id'));
+        $service_id = intval($request->get_param('service_id'));
+        $value = floatval($request->get_param('value'));
+        $periodicity = sanitize_text_field($request->get_param('periodicity'));
+        $status = sanitize_text_field($request->get_param('status'));
+
+        if (!$id) {
+            return new WP_Error('missing_id', 'ID do contrato ausente.', array('status' => 400));
+        }
+
+        $wpdb->update(
+            $wpdb->prefix . 'acro_contracts',
+            array(
+                'client_id' => $client_id,
+                'service_id' => $service_id,
+                'value' => $value,
+                'periodicity' => $periodicity,
+                'status' => $status ? $status : 'ativo'
+            ),
+            array('id' => $id),
+            array('%d', '%d', '%f', '%s', '%s'),
+            array('%d')
+        );
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Editar Contrato', "Contrato ID: {$id} atualizado");
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function delete_contract($request) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+
+        if (!$id) {
+            return new WP_Error('missing_id', 'ID do contrato ausente.', array('status' => 400));
+        }
+
+        $wpdb->delete(
+            $wpdb->prefix . 'acro_contracts',
+            array('id' => $id),
+            array('%d')
+        );
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Excluir Contrato', "Contrato ID: {$id} excluído");
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function run_contracts_billing_cron() {
+        global $wpdb;
+        $table_contracts = $wpdb->prefix . 'acro_contracts';
+        $today = current_time('mysql');
+
+        $contracts = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table_contracts} WHERE status = 'ativo' AND next_billing_date <= %s", $today));
+
+        $count = 0;
+        foreach ($contracts as $contract) {
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_accounts_receivable',
+                array(
+                    'client_id' => $contract->client_id,
+                    'origin_type' => 'contrato',
+                    'origin_id' => $contract->id,
+                    'description' => "Recorrência - Contrato #{$contract->id}",
+                    'value' => $contract->value,
+                    'due_date' => date('Y-m-d H:i:s', strtotime('+5 days')),
+                    'status' => 'pendente'
+                ),
+                array('%d', '%s', '%d', '%s', '%f', '%s', '%s')
+            );
+
+            $current_next = strtotime($contract->next_billing_date);
+            if ($contract->periodicity === 'semanal') {
+                $new_next = date('Y-m-d H:i:s', strtotime('+7 days', $current_next));
+            } elseif ($contract->periodicity === 'trimestral') {
+                $new_next = date('Y-m-d H:i:s', strtotime('+3 months', $current_next));
+            } else {
+                $new_next = date('Y-m-d H:i:s', strtotime('+1 month', $current_next));
+            }
+
+            $wpdb->update($table_contracts, array('next_billing_date' => $new_next), array('id' => $contract->id));
+            $count++;
+        }
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Cron Contratos', "Faturados {$count} contratos");
+        return rest_ensure_response(array('success' => true, 'billed_count' => $count));
+    }
+
+    public function get_finance_transactions() {
+        global $wpdb;
+        $table_receivable = $wpdb->prefix . 'acro_accounts_receivable';
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+
+        $receivables = $wpdb->get_results("SELECT * FROM {$table_receivable} ORDER BY due_date ASC");
+        $payables = $wpdb->get_results("SELECT * FROM {$table_payable} ORDER BY due_date ASC");
+
+        $data = array();
+        foreach ($receivables as $r) {
+            $data[] = array(
+                'id' => intval($r->id),
+                'type' => 'receita',
+                'entity_name' => $wpdb->get_var($wpdb->prepare("SELECT name FROM {$wpdb->prefix}acro_clients WHERE id = %d", $r->client_id)) ?: 'Cliente',
+                'origin_type' => $r->origin_type,
+                'description' => $r->description,
+                'value' => floatval($r->value),
+                'due_date' => $r->due_date,
+                'payment_date' => $r->payment_date,
+                'status' => $r->status,
+            );
+        }
+        foreach ($payables as $p) {
+            $data[] = array(
+                'id' => intval($p->id),
+                'type' => 'despesa',
+                'entity_name' => get_the_title($p->pro_id) ?: 'Profissional / Outros',
+                'origin_type' => $p->category,
+                'description' => $p->description,
+                'value' => floatval($p->value),
+                'due_date' => $p->due_date,
+                'payment_date' => $p->payment_date,
+                'status' => $p->status,
+            );
+        }
+        return rest_ensure_response($data);
+    }
+
+    public function create_finance_transaction($request) {
+        global $wpdb;
+        $type = sanitize_text_field($request->get_param('type'));
+        $value = floatval($request->get_param('value'));
+        $description = sanitize_text_field($request->get_param('description'));
+        $due_date = sanitize_text_field($request->get_param('due_date'));
+
+        if (empty($value) || empty($due_date)) {
+            return new WP_Error('missing_fields', 'Valor e vencimento obrigatórios.', array('status' => 400));
+        }
+
+        if ($type === 'receita') {
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_accounts_receivable',
+                array(
+                    'client_id' => intval($request->get_param('entity_id') ?: 0),
+                    'origin_type' => 'manual',
+                    'description' => $description,
+                    'value' => $value,
+                    'due_date' => $due_date,
+                    'status' => 'pendente'
+                ),
+                array('%d', '%s', '%s', '%f', '%s', '%s')
+            );
+        } else {
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_accounts_payable',
+                array(
+                    'pro_id' => intval($request->get_param('entity_id') ?: 0),
+                    'category' => 'manual',
+                    'description' => $description,
+                    'value' => $value,
+                    'due_date' => $due_date,
+                    'status' => 'pendente'
+                ),
+                array('%d', '%s', '%s', '%f', '%s', '%s')
+            );
+        }
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Criar Transação', "Tipo: {$type}, Valor: R$ {$value}");
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function execute_finance_batch_action($request) {
+        global $wpdb;
+        $ids = $request->get_param('ids');
+        $action = sanitize_text_field($request->get_param('batch_action'));
+        $type = sanitize_text_field($request->get_param('type'));
+
+        if (!is_array($ids) || empty($ids)) {
+            return new WP_Error('missing_ids', 'Nenhum lançamento selecionado.', array('status' => 400));
+        }
+
+        $table = ($type === 'receita') ? $wpdb->prefix . 'acro_accounts_receivable' : $wpdb->prefix . 'acro_accounts_payable';
+        $status = ($action === 'baixar') ? 'pago' : 'cancelado';
+        $payment_date = ($action === 'baixar') ? current_time('mysql') : null;
+
+        foreach ($ids as $id) {
+            $wpdb->update(
+                $table,
+                array('status' => $status, 'payment_date' => $payment_date),
+                array('id' => intval($id))
+            );
+        }
+
+        AcroCRM_DB::log_action(get_current_user_id(), 'Ação em Lote Financeiro', "Ação: {$action}, Tipo: {$type}, IDs: " . implode(',', $ids));
+        return rest_ensure_response(array('success' => true));
     }
 }

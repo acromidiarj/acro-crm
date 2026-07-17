@@ -209,7 +209,7 @@ const SkeletonKanbanCard = () => (
 const DroppableColumn = ({ colId, col, items, onDelete, onMove, onSchedule, onEdit, onWhatsAppClick, onProposal, loading, isReadOnly }) => {
   const { setNodeRef } = useDroppable({ id: colId, disabled: isReadOnly });
   return (
-    <div ref={setNodeRef} className="flex-1 min-w-[350px] max-w-[350px] rounded-[30px] p-5 flex flex-col bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+    <div ref={setNodeRef} className="flex-1 min-w-[300px] rounded-[30px] p-5 flex flex-col bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
       <div className="flex items-center gap-3 mb-6 px-1">
         <div className={`w-3 h-3 rounded-full ${col.dotColor}`}></div>
         <h3 className="font-[900] text-slate-800 dark:text-white text-[14px]">{col.title}</h3>
@@ -315,14 +315,14 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
 
   return (
     <>
-      <header className="mb-10 flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="flex items-center gap-5">
-          <div className="w-16 h-16 bg-slate-900 rounded-[24px] flex items-center justify-center shadow-2xl">
-            <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" /></svg>
+      <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 mb-6">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <div className="w-12 h-12 md:w-16 md:h-16 bg-indigo-600 dark:bg-slate-900 rounded-[18px] md:rounded-[24px] flex items-center justify-center shadow-2xl ring-4 md:ring-8 ring-slate-50 dark:ring-slate-800 shrink-0">
+            <svg className="w-6 h-6 md:w-8 md:h-8 text-white dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" /></svg>
           </div>
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Pipeline de Vendas</h1>
-            <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão Comercial</p>
+            <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Pipeline de Vendas</h1>
+            <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Gestão Comercial</p>
           </div>
         </div>
         <div className="flex items-center gap-4 w-full md:w-auto">

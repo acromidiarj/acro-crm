@@ -129,18 +129,18 @@ export const ScheduleModal = ({ lead, onClose }) => {
   return (
     <div className="fixed inset-0 z-[20000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-[40px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="bg-slate-900 px-8 py-6 flex items-center justify-between shrink-0">
+        <div className="bg-indigo-100/60 dark:bg-slate-950 px-8 py-6 flex items-center justify-between shrink-0 border-b border-indigo-100 dark:border-slate-800/80">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z" /></svg>
             </div>
             <div>
-              <h3 className="text-xl font-bold text-white">{lead.name}</h3>
-              <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Histórico e Agendamentos</p>
+              <h3 className="text-xl font-bold text-indigo-950 dark:text-white">{lead.name}</h3>
+              <p className="text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Histórico e Agendamentos</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-white/50 hover:text-white transition-colors">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M6 18L18 6M6 6l12 12" /></svg>
+          <button onClick={onClose} className="text-indigo-400/80 hover:text-indigo-600 dark:text-white/50 dark:hover:text-white transition-colors">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
 

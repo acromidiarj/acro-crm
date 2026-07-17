@@ -56,14 +56,14 @@ export const Licenca = () => {
 
     return (
         <div className="w-full flex flex-col">
-            <header className="mb-10 w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 bg-slate-900 rounded-[24px] flex items-center justify-center shadow-2xl">
-                        <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+            <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 mb-6">
+                <div className="flex items-center gap-4 sm:gap-5">
+                    <div className="w-12 h-12 md:w-16 md:h-16 bg-indigo-600 dark:bg-slate-900 rounded-[18px] md:rounded-[24px] flex items-center justify-center shadow-2xl ring-4 md:ring-8 ring-slate-50 dark:ring-slate-800 shrink-0">
+                        <svg className="w-6 h-6 md:w-8 md:h-8 text-white dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                     </div>
                     <div>
-                        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Licença</h1>
-                        <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão de Ativação AcroLicense</p>
+                        <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Licença</h1>
+                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Gestão de Ativação AcroLicense</p>
                     </div>
                 </div>
             </header>
@@ -87,7 +87,7 @@ export const Licenca = () => {
                 <h3 className="text-xl font-black text-slate-800 dark:text-white mb-6">Chave de Ativação</h3>
                 <input 
                     type="text" value={key} onChange={e => setKey(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX-XXXX" readOnly={isActive}
-                    className={`w-full p-5 rounded-2xl text-center font-black tracking-widest outline-none border-2 transition-all ${
+                    className={`w-full p-5 rounded-2xl text-center text-lg md:text-xl font-black tracking-widest outline-none border-2 transition-all ${
                         isActive 
                         ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-transparent cursor-not-allowed' 
                         : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 focus:border-indigo-500'

@@ -19,7 +19,7 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
     project_type: '', tech_stack: '', estimated_hours: '', value: '',
     temperature: 'morno', status: 'lead_captado', channel: 'Direto', project_desc: ''
   });
-  const [projectTypes, setProjectTypes] = useState(window.AcroCRMData?.settings?.project_types || []);
+  const [projectTypes, setProjectTypes] = useState([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -34,15 +34,15 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
 
   const loadProjectTypes = async () => {
     try {
-      const res = await fetch(`${window.AcroCRMData.apiUrl}/settings`, {
+      const res = await fetch(`${window.AcroCRMData.apiUrl}/services`, {
         headers: { 'X-WP-Nonce': window.AcroCRMData.nonce }
       });
       const data = await res.json();
-      if (data.project_types) {
-        setProjectTypes(data.project_types);
+      if (Array.isArray(data)) {
+        setProjectTypes(data.map(s => s.name));
       }
     } catch (e) {
-      console.error("Erro ao carregar tipos de projeto:", e);
+      console.error("Erro ao carregar serviços:", e);
     }
   };
 
@@ -102,12 +102,12 @@ export const LeadModal = ({ isOpen, onClose, onSuccess }) => {
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[40px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="bg-slate-900 px-8 py-6 flex items-center justify-between shrink-0">
+        <div className="bg-indigo-100/60 dark:bg-slate-950 px-8 py-6 flex items-center justify-between shrink-0 border-b border-indigo-100 dark:border-slate-800/80">
           <div>
-            <h3 className="text-xl font-bold text-white">Novo Lead</h3>
-            <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Sincronização em tempo real</p>
+            <h3 className="text-xl font-bold text-indigo-950 dark:text-white">Novo Lead</h3>
+            <p className="text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-widest mt-1">Sincronização em tempo real</p>
           </div>
-          <button onClick={onClose} className="text-white/50 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-indigo-400/80 hover:text-indigo-600 dark:text-white/50 dark:hover:text-white transition-colors">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>

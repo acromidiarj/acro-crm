@@ -5,6 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class AcroCRM_Admin {
     public function __construct() {
+        add_action( 'init', array( $this, 'register_crm_rewrite_rules' ) );
+        add_filter( 'query_vars', array( $this, 'register_crm_query_vars' ) );
+        add_action( 'template_redirect', array( $this, 'handle_crm_route' ) );
         add_action( 'admin_init', array( $this, 'restrict_role_access' ) );
         add_action( 'admin_menu', array( $this, 'register_menus' ) );
         add_action( 'admin_menu', array( $this, 'cleanup_menus_for_roles' ), 999 );
@@ -15,6 +18,94 @@ class AcroCRM_Admin {
         add_filter( 'ajax_query_attachments_args', array( $this, 'restrict_media_library_ajax' ) );
         add_action( 'admin_bar_menu', array( $this, 'remove_edit_profile_link' ), 9999 );
         add_action( 'admin_enqueue_scripts', array( $this, 'global_admin_styles' ) );
+    }
+
+    public function register_crm_rewrite_rules() {
+        add_rewrite_rule( '^painel/?$', 'index.php?acrocrm_app=1', 'top' );
+        
+        $rules = get_option( 'rewrite_rules' );
+        if ( ! isset( $rules['^painel/?$'] ) ) {
+            flush_rewrite_rules( false );
+        }
+    }
+
+    public function register_crm_query_vars( $vars ) {
+        $vars[] = 'acrocrm_app';
+        return $vars;
+    }
+
+    public function handle_crm_route() {
+        if ( get_query_var( 'acrocrm_app' ) !== '1' ) {
+            return;
+        }
+
+        if ( ! is_user_logged_in() ) {
+            wp_redirect( wp_login_url( home_url( '/painel' ) ) );
+            exit;
+        }
+
+        if ( ! current_user_can( 'acrocrm_access' ) && ! current_user_can( 'manage_options' ) ) {
+            wp_die( __( 'Você não tem permissão para acessar o AcroCRM.', 'wp-acro-crm' ), __( 'Acesso Negado', 'wp-acro-crm' ), array( 'response' => 403 ) );
+        }
+
+        // Definir a tela do admin para evitar avisos de propriedades em nulo no core do WP
+        if ( ! class_exists( 'WP_Screen' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+        }
+        if ( ! function_exists( 'set_current_screen' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/screen.php';
+        }
+        set_current_screen( 'acrocrm-standalone' );
+
+        $hook_suffix = 'acrocrm-standalone';
+        $GLOBALS['hook_suffix'] = $hook_suffix;
+        
+        $this->enqueue_assets( $hook_suffix );
+
+        ?>
+        <!DOCTYPE html>
+        <html <?php language_attributes(); ?> class="acro-standalone">
+        <head>
+            <meta charset="<?php bloginfo( 'charset' ); ?>">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>AcroCRM</title>
+            <?php
+            do_action( 'wp_enqueue_scripts' );
+            do_action( 'wp_print_styles' );
+            do_action( 'wp_print_head_scripts' );
+            
+            do_action( 'admin_enqueue_scripts', $hook_suffix );
+            do_action( "admin_print_styles-{$hook_suffix}" );
+            do_action( 'admin_print_styles' );
+            do_action( "admin_print_scripts-{$hook_suffix}" );
+            do_action( 'admin_print_scripts' );
+            do_action( 'wp_head' );
+            ?>
+            <style>
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100%;
+                    overflow: hidden;
+                }
+            </style>
+        </head>
+        <body class="acro-standalone-body acro-theme-<?php echo esc_attr( get_option( 'acro_theme_mode', 'dark' ) ); ?>">
+            <div id="acrocrm-react-root">
+                <div style="min-height:100vh; display:flex; justify-content:center; align-items:center; background:#020617; color:#fff; font-family:'Plus Jakarta Sans', sans-serif;">
+                    <h3>Iniciando AcroCRM...</h3>
+                </div>
+            </div>
+            <?php
+            do_action( 'wp_footer' );
+            do_action( 'admin_print_footer_scripts' );
+            do_action( "admin_print_footer_scripts-{$hook_suffix}" );
+            ?>
+        </body>
+        </html>
+        <?php
+        exit;
     }
 
     /**
@@ -56,7 +147,7 @@ class AcroCRM_Admin {
             $allowed_core_pages = array('admin.php', 'admin-ajax.php', 'async-upload.php', 'media-upload.php', 'admin-post.php');
             
             if ( ! in_array( $pagenow, $allowed_core_pages ) ) {
-                wp_redirect( admin_url( 'admin.php?page=acrocrm-dashboard' ) );
+                wp_redirect( home_url( '/painel' ) );
                 exit;
             }
             
@@ -64,7 +155,7 @@ class AcroCRM_Admin {
             if ( $pagenow === 'admin.php' ) {
                 $page = isset($_GET['page']) ? sanitize_text_field($_GET['page']) : '';
                 if ( strpos($page, 'acrocrm') === false ) {
-                    wp_redirect( admin_url( 'admin.php?page=acrocrm-dashboard' ) );
+                    wp_redirect( home_url( '/painel' ) );
                     exit;
                 }
             }
@@ -99,7 +190,9 @@ class AcroCRM_Admin {
     }
 
     public function register_menus() {
-        add_menu_page(
+        $hooks = array();
+
+        $hooks[] = add_menu_page(
             'AcroCRM',
             'AcroCRM',
             'acrocrm_access',
@@ -108,7 +201,7 @@ class AcroCRM_Admin {
             'dashicons-laptop',
             3
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Dashboard',
             'Dashboard',
@@ -116,7 +209,7 @@ class AcroCRM_Admin {
             'acrocrm-dashboard',
             array( $this, 'render_react_app_container' )
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Kanban',
             'CRM Kanban',
@@ -124,7 +217,7 @@ class AcroCRM_Admin {
             'acrocrm-kanban',
             array( $this, 'render_react_app_container' )
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Clientes',
             'Base de Clientes',
@@ -132,7 +225,7 @@ class AcroCRM_Admin {
             'acrocrm-clients',
             array( $this, 'render_react_app_container' )
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Relatórios',
             'Relatórios',
@@ -140,7 +233,7 @@ class AcroCRM_Admin {
             'acrocrm-reports',
             array( $this, 'render_react_app_container' )
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Configurações',
             'Configurações',
@@ -148,7 +241,7 @@ class AcroCRM_Admin {
             'acrocrm-settings',
             array( $this, 'render_react_app_container' )
         );
-        add_submenu_page(
+        $hooks[] = add_submenu_page(
             'acrocrm-dashboard',
             'Licença',
             'Licença',
@@ -156,6 +249,55 @@ class AcroCRM_Admin {
             'acrocrm-license',
             array( $this, 'render_react_app_container' )
         );
+
+        foreach ( $hooks as $hook ) {
+            add_action( "load-{$hook}", array( $this, 'render_standalone_app' ) );
+        }
+    }
+
+    public function render_standalone_app() {
+        $hook_suffix = $GLOBALS['hook_suffix'];
+        ?>
+        <!DOCTYPE html>
+        <html <?php language_attributes(); ?> class="acro-standalone">
+        <head>
+            <meta charset="<?php bloginfo( 'charset' ); ?>">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title><?php echo esc_html( get_admin_page_title() ) . ' - AcroCRM'; ?></title>
+            <?php
+            // Enqueue all resources and print scripts/styles
+            do_action( 'admin_enqueue_scripts', $hook_suffix );
+            do_action( "admin_print_styles-{$hook_suffix}" );
+            do_action( 'admin_print_styles' );
+            do_action( "admin_print_scripts-{$hook_suffix}" );
+            do_action( 'admin_print_scripts' );
+            do_action( 'admin_head' );
+            ?>
+            <style>
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100%;
+                    overflow: hidden;
+                }
+            </style>
+        </head>
+        <body class="acro-standalone-body acro-theme-<?php echo esc_attr( get_option( 'acro_theme_mode', 'dark' ) ); ?>">
+            <div id="acrocrm-react-root">
+                <div style="min-height:100vh; display:flex; justify-content:center; align-items:center; background:#020617; color:#fff; font-family:'Plus Jakarta Sans', sans-serif;">
+                    <h3>Iniciando AcroCRM...</h3>
+                </div>
+            </div>
+            <?php
+            do_action( 'admin_print_footer_scripts' );
+            do_action( "admin_print_footer_scripts-{$hook_suffix}" );
+            do_action( 'admin_footer' );
+            ?>
+        </body>
+        </html>
+        <?php
+        exit;
     }
 
     public function enqueue_assets($hook) {
@@ -167,7 +309,7 @@ class AcroCRM_Admin {
             wp_enqueue_script(
                 'acrocrm-app-js',
                 ACROCRM_PLUGIN_URL . 'assets/build/acrocrm-app.js',
-                array('wp-element'),
+                array(),
                 ACROCRM_VERSION,
                 true
             );
@@ -188,7 +330,15 @@ class AcroCRM_Admin {
                 'userEmail'=> $current_user->user_email,
                 'userAvatar'=> get_avatar_url($current_user->ID),
                 'userId' => $current_user->ID,
-                'logoutUrl' => wp_logout_url( admin_url( 'admin.php?page=acrocrm-dashboard' ) ),
+                'logoutUrl' => wp_logout_url( home_url( '/painel' ) ),
+                'allowedModules' => array(
+                    'dashboard' => current_user_can( $this->can_user_access('dashboard') ),
+                    'kanban'    => current_user_can( $this->can_user_access('kanban') ),
+                    'clients'   => current_user_can( $this->can_user_access('clients') ),
+                    'reports'   => current_user_can( $this->can_user_access('reports') ),
+                    'settings'  => current_user_can( $this->can_user_access('settings') ),
+                    'license'   => current_user_can( $this->can_user_access('license') ),
+                ),
                 'settings'  => array(
                     'project_types' => get_option( 'acro_project_types', array('SaaS / Web App', 'Mobile App', 'E-commerce', 'API / Backend', 'Landing Page', 'Consultoria') ),
                     'wpp_templates' => get_option( 'acro_wpp_templates', array() )

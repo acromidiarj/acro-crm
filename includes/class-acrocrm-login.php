@@ -36,9 +36,9 @@ class AcroCRM_Login {
         }
         ?>
         <style type="text/css">
-            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
-            html, body.login { height:100vh; margin:0; padding:0; font-family:'Outfit',sans-serif; background-color:<?php echo $bg; ?> !important; overflow:hidden; display:flex; align-items:center; justify-content:center; }
-            body.login::before, body.login::after { content:''; position:absolute; border-radius:50%; filter:blur(100px); z-index:0; animation:pulse 10s infinite alternate; }
+            @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+            html, body.login { height:100vh; margin:0; padding:0; font-family:'Plus Jakarta Sans',sans-serif; background-color:<?php echo $bg; ?> !important; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+            body.login::before, body.login::after { content:''; position:absolute; border-radius:50%; filter:blur(100px); z-index:0; animation:pulse 10s infinite alternate; pointer-events:none; }
             body.login::before { width:600px; height:600px; background:rgba(79,70,229,<?php echo $pulse; ?>); top:-100px; left:-100px; }
             body.login::after { width:500px; height:500px; background:rgba(16,185,129,<?php echo $pulse; ?>); bottom:-100px; right:-100px; animation-delay:-5s; }
             @keyframes pulse { 0%{transform:scale(1) translate(0,0);} 100%{transform:scale(1.1) translate(50px,50px);} }
@@ -51,14 +51,14 @@ class AcroCRM_Login {
                 background-position:center !important; display:block; margin:0 auto; transition:transform .3s ease;
             }
             .login h1 a:hover { transform:scale(1.05); }
-            .login form { background:<?php echo $form_bg; ?> !important; backdrop-filter:blur(24px) !important; -webkit-backdrop-filter:blur(24px) !important; border:1px solid <?php echo $form_border; ?> !important; border-radius:32px !important; box-shadow:<?php echo $form_shadow; ?> !important; padding:48px 40px !important; margin-top:0 !important; }
-            .login label { font-family:'Outfit',sans-serif !important; font-weight:700 !important; color:<?php echo $label; ?> !important; font-size:11px !important; text-transform:uppercase !important; letter-spacing:.15em !important; margin-bottom:12px !important; display:block !important; }
-            .login input[type="text"], .login input[type="password"] { background-color:<?php echo $input_bg; ?> !important; border:1px solid <?php echo $input_border; ?> !important; border-radius:16px !important; color:<?php echo $input_text; ?> !important; font-family:'Outfit',sans-serif !important; font-size:15px !important; font-weight:500 !important; padding:16px 20px !important; width:100% !important; transition:all .3s ease !important; box-shadow:none !important; }
+            .login form { background:<?php echo $card; ?> !important; backdrop-filter:blur(24px) !important; -webkit-backdrop-filter:blur(24px) !important; border:1px solid <?php echo $border; ?> !important; border-radius:32px !important; box-shadow:<?php echo $form_shadow ?? '0 25px 50px -12px rgba(0,0,0,0.15)'; ?> !important; padding:48px 40px !important; margin-top:0 !important; }
+            .login label { font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:700 !important; color:<?php echo $label; ?> !important; font-size:11px !important; text-transform:uppercase !important; letter-spacing:.15em !important; margin-bottom:12px !important; display:block !important; }
+            .login input[type="text"], .login input[type="password"] { background-color:<?php echo $input_bg; ?> !important; border:1px solid <?php echo $input_border; ?> !important; border-radius:16px !important; color:<?php echo $input_text; ?> !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-size:15px !important; font-weight:500 !important; padding:16px 20px !important; width:100% !important; transition:all .3s ease !important; box-shadow:none !important; }
             .login input[type="text"]:focus, .login input[type="password"]:focus { background-color:<?php echo $input_focus; ?> !important; border-color:#6366f1 !important; box-shadow:0 0 0 4px rgba(99,102,241,.15) !important; outline:none !important; }
             .login .wp-pwd button.button { color:<?php echo $label; ?> !important; margin-top:5px !important; padding-right:15px !important; }
             .login .wp-pwd button.button:hover { color:#818cf8 !important; }
             .login .submit { margin-top:30px !important; padding:0 !important; }
-            .login .button.button-large, .wp-core-ui .button-primary { background:linear-gradient(135deg,#4f46e5 0%,#6366f1 100%) !important; border:none !important; border-radius:16px !important; color:#fff !important; font-family:'Outfit',sans-serif !important; font-weight:800 !important; font-size:14px !important; text-transform:uppercase !important; letter-spacing:.1em !important; padding:16px 24px !important; width:100% !important; height:auto !important; text-shadow:none !important; box-shadow:0 10px 20px -5px rgba(79,70,229,.4) !important; transition:all .3s cubic-bezier(.4,0,.2,1) !important; cursor:pointer !important; display:flex !important; justify-content:center !important; align-items:center !important; }
+            .login .button.button-large, .wp-core-ui .button-primary { background:linear-gradient(135deg,#4f46e5 0%,#6366f1 100%) !important; border:none !important; border-radius:16px !important; color:#fff !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:800 !important; font-size:14px !important; text-transform:uppercase !important; letter-spacing:.1em !important; padding:16px 24px !important; width:100% !important; height:auto !important; text-shadow:none !important; box-shadow:0 10px 20px -5px rgba(79,70,229,.4) !important; transition:all .3s cubic-bezier(.4,0,.2,1) !important; cursor:pointer !important; display:flex !important; justify-content:center !important; align-items:center !important; }
             .login .button.button-large:hover, .wp-core-ui .button-primary:hover { background:linear-gradient(135deg,#4338ca 0%,#4f46e5 100%) !important; transform:translateY(-2px) !important; box-shadow:0 15px 25px -5px rgba(79,70,229,.5) !important; }
             .login .button.button-large:active, .wp-core-ui .button-primary:active { transform:translateY(1px) !important; }
             .login .forgetmenot { margin-top:15px !important; margin-bottom:0 !important; display:flex; align-items:center; }
@@ -66,11 +66,16 @@ class AcroCRM_Login {
             .login input[type="checkbox"] { appearance:none !important; background-color:<?php echo $cb_bg; ?> !important; border:1px solid <?php echo $cb_border; ?> !important; border-radius:6px !important; width:18px !important; height:18px !important; margin-right:10px !important; position:relative; cursor:pointer; transition:all .2s ease; box-shadow:none !important; }
             .login input[type="checkbox"]:checked { background-color:#6366f1 !important; border-color:#6366f1 !important; }
             .login input[type="checkbox"]:checked::before { content:'' !important; position:absolute; top:3px; left:6px; width:4px; height:8px; border:solid white; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 !important; }
-            #login #backtoblog, #login #nav { text-align:center !important; margin-top:24px !important; padding:0 !important; }
-            .login #backtoblog a, .login #nav a { color:<?php echo $link; ?> !important; font-family:'Outfit',sans-serif !important; font-weight:500 !important; font-size:13px !important; transition:color .3s ease !important; text-decoration:none !important; text-shadow:none !important; }
-            .login #backtoblog a:hover, .login #nav a:hover { color:<?php echo $link_hover; ?> !important; }
-            .login .message, .login .success, .login .info { background:rgba(16,185,129,.1) !important; border:1px solid rgba(16,185,129,.2) !important; border-left:none !important; border-radius:16px !important; color:#34d399 !important; font-family:'Outfit',sans-serif !important; font-weight:500 !important; padding:16px 20px !important; margin-bottom:24px !important; text-align:center !important; box-shadow:none !important; }
-            #login_error { background:rgba(244,63,94,.1) !important; border:1px solid rgba(244,63,94,.2) !important; border-left:none !important; border-radius:16px !important; color:#fb7185 !important; font-family:'Outfit',sans-serif !important; font-weight:500 !important; padding:16px 20px !important; margin-bottom:24px !important; text-align:center !important; box-shadow:none !important; }
+            
+            /* Add custom login button text via JS */
+            .wp-core-ui .button-primary { font-size: 0 !important; }
+            .wp-core-ui .button-primary::before { content: 'Entrar no Sistema'; font-size: 14px !important; }
+
+            #backtoblog, #nav { text-align:center !important; padding:0 !important; margin-top:24px !important; }
+            .login #backtoblog a, .login #nav a { color:<?php echo $link; ?> !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:500 !important; font-size:13px !important; transition:color .3s ease !important; text-decoration:none !important; text-shadow:none !important; }
+            .login #backtoblog a:hover, .login #nav a:hover { color:#4f46e5 !important; }
+            .login .message, .login .success, .login .info { background:rgba(16,185,129,.1) !important; border:1px solid rgba(16,185,129,.2) !important; border-left:none !important; border-radius:16px !important; color:#34d399 !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:500 !important; padding:16px 20px !important; margin-bottom:24px !important; text-align:center !important; box-shadow:none !important; }
+            #login_error { background:rgba(244,63,94,.1) !important; border:1px solid rgba(244,63,94,.2) !important; border-left:none !important; border-radius:16px !important; color:#fb7185 !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:500 !important; padding:16px 20px !important; margin-bottom:24px !important; text-align:center !important; box-shadow:none !important; }
             .language-switcher { display:none !important; }
             .login .privacy-policy-page-link { display:none !important; }
         </style>

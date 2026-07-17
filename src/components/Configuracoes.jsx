@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { UserCheck, ClipboardCheck } from 'lucide-react';
+import { CurrencyInput } from './CurrencyInput';
 
 const WP_INPUT_RESET = { boxShadow: 'none', background: 'transparent', outline: 'none', border: 'none' };
 const INPUT_CONTAINER = "w-full flex items-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-[22px] focus-within:border-indigo-500/50 focus-within:bg-white dark:focus-within:bg-slate-900 transition-all";
@@ -41,6 +43,81 @@ export const Configuracoes = () => {
     const [isUserModalOpen, setIsUserModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState(null);
     const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'acro_dev' });
+    
+    // ERP - Profissionais e Catálogo
+    const [pros, setPros] = useState([]);
+    const [proName, setProName] = useState('');
+    const [proSpecialty, setProSpecialty] = useState('');
+    const [proCommission, setProCommission] = useState('');
+    const [proPhone, setProPhone] = useState('');
+
+    const [catalogServices, setCatalogServices] = useState([]);
+    const [svcName, setSvcName] = useState('');
+    const [svcPrice, setSvcPrice] = useState('');
+    const [svcDuration, setSvcDuration] = useState('');
+
+    const loadProsAndServices = async () => {
+        try {
+            const [resPros, resServices] = await Promise.all([
+                fetch(`${window.AcroCRMData.apiUrl}/pros`, { headers: { 'X-WP-Nonce': window.AcroCRMData.nonce } }),
+                fetch(`${window.AcroCRMData.apiUrl}/services`, { headers: { 'X-WP-Nonce': window.AcroCRMData.nonce } })
+            ]);
+            if (resPros.ok && resServices.ok) {
+                setPros(await resPros.json());
+                setCatalogServices(await resServices.json());
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleAddPro = async (e) => {
+        e.preventDefault();
+        try {
+            const res = await fetch(`${window.AcroCRMData.apiUrl}/pros`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': window.AcroCRMData.nonce },
+                body: JSON.stringify({
+                    name: proName,
+                    specialty: proSpecialty,
+                    commission_rate: parseFloat(proCommission) || 0,
+                    phone: proPhone
+                })
+            });
+            if (res.ok) {
+                setProName('');
+                setProSpecialty('');
+                setProCommission('');
+                setProPhone('');
+                loadProsAndServices();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleAddService = async (e) => {
+        e.preventDefault();
+        try {
+            const res = await fetch(`${window.AcroCRMData.apiUrl}/services`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': window.AcroCRMData.nonce },
+                body: JSON.stringify({
+                    name: svcName,
+                    price: parseFloat(svcPrice) || 0,
+                    duration: parseInt(svcDuration) || 60
+                })
+            });
+            if (res.ok) {
+                setSvcName('');
+                setSvcPrice('');
+                setSvcDuration('');
+                loadProsAndServices();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
     
     const maskPhone = (v) => {
         let r = v.replace(/\D/g, "");
@@ -86,6 +163,7 @@ export const Configuracoes = () => {
 
     useEffect(() => {
         if (activeTab === 'team') loadUsers();
+        if (activeTab === 'pros' || activeTab === 'catalog_services') loadProsAndServices();
     }, [activeTab]);
 
     const handleUploadLogo = async (e) => {
@@ -220,14 +298,14 @@ export const Configuracoes = () => {
 
     return (
         <div className="w-full flex flex-col h-full">
-            <header className="mb-10 w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 bg-slate-900 rounded-[24px] flex items-center justify-center shadow-2xl">
-                        <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 mb-6">
+                <div className="flex items-center gap-4 sm:gap-5">
+                    <div className="w-12 h-12 md:w-16 md:h-16 bg-indigo-600 dark:bg-slate-900 rounded-[18px] md:rounded-[24px] flex items-center justify-center shadow-2xl ring-4 md:ring-8 ring-slate-50 dark:ring-slate-800 shrink-0">
+                        <svg className="w-6 h-6 md:w-8 md:h-8 text-white dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     </div>
                     <div>
-                        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Configurações</h1>
-                        <p className="text-indigo-500 text-[10px] font-black uppercase tracking-widest mt-1">Gestão de Sistema e Equipe</p>
+                        <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Configurações</h1>
+                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Gestão de Sistema e Equipe</p>
                     </div>
                 </div>
                 
@@ -254,8 +332,9 @@ export const Configuracoes = () => {
                     { id: 'wpp_templates', label: 'Templates Msg', icon: Icons.chat },
                     { id: 'whitelabel', label: 'Branding', icon: Icons.branding },
                     { id: 'users', label: 'Perfis de Acesso', icon: Icons.security },
-                    { id: 'project_types', label: 'Projetos', icon: Icons.projects },
-                    { id: 'team', label: 'Equipe', icon: Icons.team }
+                    { id: 'team', label: 'Equipe do CRM', icon: Icons.team },
+                    { id: 'pros', label: 'Profissionais / Executores', icon: <UserCheck className="w-4 h-4" /> },
+                    { id: 'catalog_services', label: 'Catálogo de Serviços', icon: <ClipboardCheck className="w-4 h-4" /> }
                 ].map(tab => (
                     <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-8 py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-3 ${activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-600 dark:hover:text-white'}`}>
                         <span className={`${activeTab === tab.id ? 'text-white' : 'text-slate-400'}`}>{tab.icon}</span>
@@ -421,21 +500,7 @@ export const Configuracoes = () => {
                             </div>
                         </div>
 
-                        <div className="space-y-6">
-                            <label className="block text-[11px] font-black uppercase text-indigo-500 mb-3 ml-2">Visual do Sistema</label>
-                            <div className="grid grid-cols-2 gap-4">
-                                <button disabled={isReadOnly} onClick={() => setSettings({...settings, theme_mode: 'light'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : ''} ${settings.theme_mode === 'light' ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
-                                    <div className={`w-12 h-12 bg-white rounded-2xl shadow-md border border-slate-100 flex items-center justify-center ${settings.theme_mode === 'light' ? 'text-indigo-600' : 'text-slate-400'}`}>{Icons.light}</div>
-                                    <span className={`text-[12px] font-black uppercase ${settings.theme_mode === 'light' ? 'text-indigo-600' : 'text-slate-400'}`}>Modo Claro</span>
-                                    {settings.theme_mode === 'light' && <div className="absolute top-4 right-4 w-4 h-4 bg-indigo-500 rounded-full border-4 border-white shadow-sm"></div>}
-                                </button>
-                                <button disabled={isReadOnly} onClick={() => setSettings({...settings, theme_mode: 'dark'})} className={`group relative p-6 rounded-[30px] border-2 transition-all flex flex-col items-center gap-4 ${isReadOnly ? 'opacity-50 cursor-not-allowed' : ''} ${settings.theme_mode === 'dark' ? 'border-indigo-500 bg-slate-800' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}>
-                                    <div className={`w-12 h-12 bg-slate-900 rounded-2xl shadow-xl border border-slate-800 flex items-center justify-center ${settings.theme_mode === 'dark' ? 'text-white' : 'text-slate-400'}`}>{Icons.dark}</div>
-                                    <span className={`text-[12px] font-black uppercase ${settings.theme_mode === 'dark' ? 'text-white' : 'text-slate-400'}`}>Modo Escuro</span>
-                                    {settings.theme_mode === 'dark' && <div className="absolute top-4 right-4 w-4 h-4 bg-indigo-500 rounded-full border-4 border-slate-900 shadow-sm"></div>}
-                                </button>
-                            </div>
-                        </div>
+
                     </div>
                 )}
 
@@ -471,39 +536,7 @@ export const Configuracoes = () => {
                     </div>
                 )}
 
-                {activeTab === 'project_types' && (
-                    <div className="max-w-5xl space-y-10 animate-in fade-in duration-500">
-                        <div className="flex gap-4 bg-slate-50 dark:bg-slate-800 p-2 rounded-[28px] border border-slate-100 dark:border-slate-800">
-                            <input type="text" id="new-project-type" placeholder="Ex: App de Delivery" disabled={isReadOnly} className="flex-1 bg-transparent px-6 py-4 outline-none font-bold text-slate-700 dark:text-white placeholder:text-slate-400 border-none" style={{boxShadow: 'none'}} />
-                            <button disabled={isReadOnly} onClick={() => {
-                                const val = document.getElementById('new-project-type').value;
-                                if (val && !settings.project_types.includes(val)) {
-                                    setSettings({...settings, project_types: [...settings.project_types, val]});
-                                    document.getElementById('new-project-type').value = '';
-                                }
-                            }} className={`text-white px-10 rounded-[22px] text-[11px] font-black uppercase transition-all shadow-lg active:scale-95 ${isReadOnly ? 'bg-indigo-300 opacity-50 cursor-not-allowed' : 'bg-indigo-600 hover:bg-black'}`}>Adicionar</button>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                            {settings.project_types?.map((t, idx) => (
-                                <div key={idx} className="flex items-center justify-between p-5 bg-slate-50 dark:bg-slate-800/40 rounded-[28px] border border-slate-100 dark:border-slate-800 group hover:border-indigo-400/30 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-sm hover:shadow-xl hover:shadow-indigo-500/5">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-9 h-9 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center font-black text-indigo-500 text-[11px] shadow-sm">{idx + 1}</div>
-                                        <span className="text-[13px] font-extrabold text-slate-700 dark:text-slate-200">{t}</span>
-                                    </div>
-                                    <button 
-                                        disabled={isReadOnly}
-                                        onClick={() => setSettings({...settings, project_types: settings.project_types.filter(pt => pt !== t)})} 
-                                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${isReadOnly ? 'text-slate-300 cursor-not-allowed' : 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 opacity-0 group-hover:opacity-100'}`}
-                                        title="Remover"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M6 18L18 6M6 6l12 12" strokeWidth="3" /></svg>
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+
 
                 {activeTab === 'team' && (
                     <div className="animate-in fade-in duration-500">
@@ -536,6 +569,100 @@ export const Configuracoes = () => {
                             ))}
                         </div>
                     </div>
+                        )}
+
+                        {activeTab === 'pros' && (
+                            <div className="animate-in fade-in duration-500 space-y-8">
+                                <div>
+                                    <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-1">Especialistas e Profissionais</h3>
+                                    <p className="text-[11px] text-slate-400 font-bold uppercase">Prestadores que executam as ordens de serviço e regras de comissão</p>
+                                </div>
+
+                                <form onSubmit={handleAddPro} className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[30px] border border-slate-100 dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                                    <div>
+                                        <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Nome Completo</label>
+                                        <div className={INPUT_CONTAINER}>
+                                            <input type="text" value={proName} onChange={e => setProName(e.target.value)} placeholder="Ex: Rodrigo Técnico" className={INPUT_INNER} style={WP_INPUT_RESET} required />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Especialidade / Cargo</label>
+                                        <div className={INPUT_CONTAINER}>
+                                            <input type="text" value={proSpecialty} onChange={e => setProSpecialty(e.target.value)} placeholder="Ex: Infra de Redes" className={INPUT_INNER} style={WP_INPUT_RESET} required />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Comissão (%)</label>
+                                        <div className={INPUT_CONTAINER}>
+                                            <input type="number" step="0.1" value={proCommission} onChange={e => setProCommission(e.target.value)} placeholder="Ex: 20" className={INPUT_INNER} style={WP_INPUT_RESET} required />
+                                        </div>
+                                    </div>
+                                    <button type="submit" className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[22px] text-xs font-black uppercase tracking-widest shadow-md">
+                                        Cadastrar Especialista
+                                    </button>
+                                </form>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {pros.map(p => (
+                                        <div key={p.id} className="bg-white dark:bg-slate-800/40 p-6 rounded-[30px] border border-slate-100 dark:border-slate-800/80 shadow-sm flex flex-col gap-3">
+                                            <div>
+                                                <h4 className="font-bold text-lg text-slate-800 dark:text-white leading-tight">{p.name}</h4>
+                                                <span className="text-[10px] font-black uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-3 py-1 rounded-full mt-1.5 inline-block">{p.specialty}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center text-xs font-bold text-slate-500 border-t border-slate-50 dark:border-slate-800/50 pt-2.5">
+                                                <span>Taxa de Repasse:</span>
+                                                <span className="text-slate-800 dark:text-slate-300 font-extrabold">{p.commission_rate}%</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'catalog_services' && (
+                            <div className="animate-in fade-in duration-500 space-y-8">
+                                <div>
+                                    <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-1">Catálogo de Serviços</h3>
+                                    <p className="text-[11px] text-slate-400 font-bold uppercase">Serviços padronizados com precificação e duração sugerida</p>
+                                </div>
+
+                                <form onSubmit={handleAddService} className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[30px] border border-slate-100 dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                                    <div className="md:col-span-2">
+                                        <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Nome do Serviço</label>
+                                        <div className={INPUT_CONTAINER}>
+                                            <input type="text" value={svcName} onChange={e => setSvcName(e.target.value)} placeholder="Ex: Manutenção de Servidor Linux" className={INPUT_INNER} style={WP_INPUT_RESET} required />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black uppercase text-indigo-500 mb-2 ml-2">Preço Padrão (R$)</label>
+                                        <div className={INPUT_CONTAINER}>
+                                            <CurrencyInput 
+                                                value={svcPrice} 
+                                                onChange={e => setSvcPrice(e.target.value)} 
+                                                placeholder="0,00" 
+                                                className={INPUT_INNER} 
+                                                style={WP_INPUT_RESET} 
+                                                required 
+                                            />
+                                        </div>
+                                    </div>
+                                    <button type="submit" className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[22px] text-xs font-black uppercase tracking-widest shadow-md">
+                                        Adicionar Serviço
+                                    </button>
+                                </form>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {catalogServices.map(s => (
+                                        <div key={s.id} className="bg-white dark:bg-slate-800/40 p-6 rounded-[30px] border border-slate-100 dark:border-slate-800/80 shadow-sm flex flex-col gap-3">
+                                            <h4 className="font-bold text-slate-800 dark:text-white leading-tight">{s.name}</h4>
+                                            <div className="flex justify-between items-center text-xs font-bold text-slate-500 border-t border-slate-50 dark:border-slate-800/50 pt-2.5">
+                                                <span>Valor Médio:</span>
+                                                <span className="text-slate-800 dark:text-slate-300 font-extrabold">R$ {s.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         )}
                     </>
                 )}
