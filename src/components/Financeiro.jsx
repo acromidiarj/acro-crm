@@ -28,7 +28,7 @@ export const Financeiro = () => {
 
     // Modal state
     const [showCreateModal, setShowCreateModal] = useState(false);
-    const [txType, setTxType] = useState('receita');
+    const [txType, setTxType] = useState('receita'); // Fixed to receita
     const [entityId, setEntityId] = useState('');
     const [value, setValue] = useState('');
     const [description, setDescription] = useState('');
@@ -101,7 +101,7 @@ export const Financeiro = () => {
                 body: JSON.stringify({
                     ids: selectedIds,
                     batch_action: action,
-                    type: selectedType === 'despesa' ? 'despesa' : 'receita' // Ação em lote é feita por tipo
+                    type: 'receita'
                 })
             });
             if (response.ok) {
@@ -122,15 +122,15 @@ export const Financeiro = () => {
     };
 
     const filtered = transactions.filter(tx => {
-        if (selectedType !== 'all' && tx.type !== selectedType) return false;
+        if (tx.type !== 'receita') return false; // Force only receitas
         if (selectedStatus !== 'all' && tx.status !== selectedStatus) return false;
         return true;
     });
 
-    // Totais do fluxo de caixa
-    const totalReceitasPagas = transactions.filter(t => t.type === 'receita' && t.status === 'pago').reduce((acc, x) => acc + x.value, 0);
-    const totalDespesasPagas = transactions.filter(t => t.type === 'despesa' && t.status === 'pago').reduce((acc, x) => acc + x.value, 0);
-    const saldoLiquido = totalReceitasPagas - totalDespesasPagas;
+    // Totais do fluxo de contas a receber
+    const totalRecebidas = transactions.filter(t => t.type === 'receita' && t.status === 'pago').reduce((acc, x) => acc + x.value, 0);
+    const totalAReceber = transactions.filter(t => t.type === 'receita' && t.status === 'pendente').reduce((acc, x) => acc + x.value, 0);
+    const totalFaturamento = totalRecebidas + totalAReceber;
 
     return (
         <div className="space-y-6">
@@ -140,8 +140,8 @@ export const Financeiro = () => {
                         <DollarSign className="w-6 h-6 md:w-8 md:h-8 text-white dark:text-indigo-400" />
                     </div>
                     <div>
-                        <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Fluxo de Caixa & Finanças</h1>
-                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Contas, Faturamento e Repasse</p>
+                        <h1 className="text-[28px] md:text-[32px] font-extrabold text-slate-900 dark:text-white tracking-[-0.02em] leading-tight">Contas a Receber</h1>
+                        <p className="text-indigo-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] mt-1">Faturamento e Receitas</p>
                     </div>
                 </div>
 
@@ -149,7 +149,7 @@ export const Financeiro = () => {
                     onClick={() => setShowCreateModal(true)}
                     className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-lg transition-all"
                 >
-                    <Plus className="w-4 h-4" /> Novo Lançamento
+                    <Plus className="w-4 h-4" /> Nova Receita
                 </button>
             </header>
 
@@ -162,7 +162,7 @@ export const Financeiro = () => {
                     <div>
                         <span className="text-xs font-black uppercase text-slate-400">Receitas Recebidas</span>
                         <h3 className="text-xl font-black mt-0.5 text-slate-800 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors duration-300">
-                            R$ {totalReceitasPagas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            R$ {totalRecebidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </h3>
                     </div>
                 </div>
@@ -172,9 +172,9 @@ export const Financeiro = () => {
                         <ArrowDownRight className="w-6 h-6" />
                     </div>
                     <div>
-                        <span className="text-xs font-black uppercase text-slate-400">Despesas Pagas</span>
+                        <span className="text-xs font-black uppercase text-slate-400">A Receber</span>
                         <h3 className="text-xl font-black mt-0.5 text-slate-800 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors duration-300">
-                            R$ {totalDespesasPagas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            R$ {totalAReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </h3>
                     </div>
                 </div>
@@ -184,9 +184,9 @@ export const Financeiro = () => {
                         <DollarSign className="w-6 h-6" />
                     </div>
                     <div>
-                        <span className="text-xs font-black uppercase text-slate-400">Saldo Líquido</span>
-                        <h3 className={`text-xl font-black mt-0.5 transition-colors duration-300 ${saldoLiquido >= 0 ? 'text-emerald-600 group-hover:text-emerald-500' : 'text-rose-600 group-hover:text-rose-500'}`}>
-                            R$ {saldoLiquido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        <span className="text-xs font-black uppercase text-slate-400">Total Faturado</span>
+                        <h3 className="text-xl font-black mt-0.5 text-slate-850 dark:text-indigo-400">
+                            R$ {totalFaturamento.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </h3>
                     </div>
                 </div>
@@ -201,23 +201,13 @@ export const Financeiro = () => {
                     </div>
 
                     <select 
-                        value={selectedType}
-                        onChange={(e) => { setSelectedType(e.target.value); setSelectedIds([]); }}
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold"
+                        value={selectedStatus} 
+                        onChange={(e) => setSelectedStatus(e.target.value)} 
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-white px-4 py-2.5 rounded-xl outline-none"
                     >
-                        <option value="all">Todas as transações</option>
-                        <option value="receita">Receitas</option>
-                        <option value="despesa">Despesas</option>
-                    </select>
-
-                    <select 
-                        value={selectedStatus}
-                        onChange={(e) => setSelectedStatus(e.target.value)}
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold"
-                    >
-                        <option value="all">Todos os Status</option>
+                        <option value="all">Todas as Situações</option>
                         <option value="pendente">Pendente</option>
-                        <option value="pago">Pago / Baixado</option>
+                        <option value="pago">Pago</option>
                         <option value="cancelado">Cancelado</option>
                     </select>
                 </div>
@@ -327,20 +317,8 @@ export const Financeiro = () => {
                         </div>
 
                         <form onSubmit={handleCreateTransaction} className="p-8 overflow-y-auto custom-scrollbar space-y-6">
-                            <IconField label="Tipo de Lançamento" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>}>
-                                <select 
-                                    value={txType} 
-                                    onChange={(e) => { setTxType(e.target.value); setEntityId(''); }}
-                                    className={INPUT_INNER} 
-                                    style={WP_RESET}
-                                >
-                                    <option value="receita">Receita (Contas a Receber)</option>
-                                    <option value="despesa">Despesa (Contas a Pagar)</option>
-                                </select>
-                            </IconField>
-
                             <IconField 
-                                label={txType === 'receita' ? 'Cliente de Origem' : 'Especialista / Credor'} 
+                                label="Cliente de Origem" 
                                 icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>}
                             >
                                 <select 
@@ -350,19 +328,15 @@ export const Financeiro = () => {
                                     style={WP_RESET}
                                 >
                                     <option value="">Nenhum / Geral</option>
-                                    {txType === 'receita' ? (
-                                        clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-                                    ) : (
-                                        pros.map(p => <option key={p.id} value={p.id}>{p.name} ({p.specialty})</option>)
-                                    )}
+                                    {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                 </select>
                             </IconField>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="md:col-span-1">
                                     <label className="block text-[11px] font-black uppercase tracking-widest text-indigo-500 mb-2 pl-2">Valor (R$)</label>
-                                    <div className={`flex items-center bg-slate-50 dark:bg-slate-800 border ${txType === 'receita' ? 'border-emerald-200' : 'border-rose-200'} dark:border-slate-700 rounded-[18px] focus-within:ring-4 focus-within:ring-indigo-100 transition-all pl-4 pr-2`}>
-                                        <DollarSign className={`w-4 h-4 ${txType === 'receita' ? 'text-emerald-500' : 'text-rose-500'}`} />
+                                    <div className="flex items-center bg-slate-50 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 rounded-[18px] focus-within:ring-4 focus-within:ring-indigo-100 transition-all pl-4 pr-2">
+                                        <DollarSign className="w-4 h-4 text-emerald-500" />
                                         <CurrencyInput 
                                             required 
                                             value={value} 

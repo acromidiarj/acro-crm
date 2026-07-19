@@ -30,6 +30,11 @@ class AcroCRM_API {
                 )
             )
         ));
+        register_rest_route( $this->namespace, '/leads/(?P<id>\d+)/convert-erp', array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => array( $this, 'convert_lead_to_erp' ),
+            'permission_callback' => array( $this, 'check_write_permission' ),
+        ));
 
         register_rest_route( $this->namespace, '/leads', array(
             'methods'             => WP_REST_Server::CREATABLE,
@@ -325,6 +330,38 @@ class AcroCRM_API {
             'callback' => array($this, 'execute_finance_batch_action'),
             'permission_callback' => array($this, 'check_write_permission')
         ));
+        
+        // Contas a Pagar (Bills Payable)
+        register_rest_route($this->namespace, '/bills', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'get_bills_payable'),
+            'permission_callback' => array($this, 'check_permission')
+        ));
+        register_rest_route($this->namespace, '/bills', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_bill_payable'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/bills/(?P<id>\d+)', array(
+            'methods' => 'DELETE',
+            'callback' => array($this, 'delete_bill_payable'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/bills/(?P<id>\d+)', array(
+            'methods' => 'PUT',
+            'callback' => array($this, 'update_bill_payable'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/bills/(?P<id>\d+)/pay', array(
+            'methods' => 'PUT',
+            'callback' => array($this, 'pay_bill_payable'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
+        register_rest_route($this->namespace, '/bills/(?P<id>\d+)/revert', array(
+            'methods' => 'PUT',
+            'callback' => array($this, 'revert_bill_payable'),
+            'permission_callback' => array($this, 'check_write_permission')
+        ));
     }
 
     public function check_permission() {
@@ -578,6 +615,60 @@ class AcroCRM_API {
             LIMIT 5
         ");
 
+        $table_receivable = $wpdb->prefix . 'acro_accounts_receivable';
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        
+        $financial_history = array();
+        for ($i = 5; $i >= 0; $i--) {
+            $month_start = date('Y-m-01', strtotime("-$i months"));
+            $month_end = date('Y-m-t', strtotime("-$i months"));
+            
+            $month_labels = array(
+                '01' => 'Jan', '02' => 'Fev', '03' => 'Mar', '04' => 'Abr', '05' => 'Mai', '06' => 'Jun',
+                '07' => 'Jul', '08' => 'Ago', '09' => 'Set', '10' => 'Out', '11' => 'Nov', '12' => 'Dez'
+            );
+            $m_num = date('m', strtotime($month_start));
+            $y_num = date('y', strtotime($month_start));
+            $month_label = (isset($month_labels[$m_num]) ? $month_labels[$m_num] : $m_num) . '/' . $y_num;
+            
+            $recebido = $wpdb->get_var($wpdb->prepare("
+                SELECT SUM(value) 
+                FROM {$table_receivable} 
+                WHERE status = 'pago' AND payment_date BETWEEN %s AND %s
+            ", $month_start . ' 00:00:00', $month_end . ' 23:59:59')) ?: 0;
+            
+            $pago = $wpdb->get_var($wpdb->prepare("
+                SELECT SUM(value) 
+                FROM {$table_payable} 
+                WHERE status = 'pago' AND payment_date BETWEEN %s AND %s
+            ", $month_start . ' 00:00:00', $month_end . ' 23:59:59')) ?: 0;
+            
+            $financial_history[] = array(
+                'label' => $month_label,
+                'recebido' => floatval($recebido),
+                'pago' => floatval($pago)
+            );
+        }
+
+        $table_contracts = $wpdb->prefix . 'acro_contracts';
+        $periodicity_stats = $wpdb->get_results("
+            SELECT periodicity, COUNT(*) as qty, SUM(value) as total_value
+            FROM {$table_contracts}
+            WHERE status = 'ativo'
+            GROUP BY periodicity
+        ");
+
+        $table_os = $wpdb->prefix . 'acro_os';
+        $tech_stats = $wpdb->get_results("
+            SELECT p.post_title as tech_name, COUNT(o.id) as qty
+            FROM {$table_os} o
+            INNER JOIN {$wpdb->posts} p ON o.pro_id = p.ID
+            WHERE o.status = 'concluida' AND p.post_type = 'acro_pro'
+            GROUP BY o.pro_id
+            ORDER BY qty DESC
+            LIMIT 5
+        ");
+
         return rest_ensure_response( array(
             'by_status'       => $stats,
             'by_channel'      => $channel_stats,
@@ -586,6 +677,9 @@ class AcroCRM_API {
             'by_project_type' => $project_type_stats,
             'history'         => array_reverse($history),
             'activity'        => $activity_stats,
+            'financial_history' => $financial_history,
+            'by_periodicity' => $periodicity_stats,
+            'by_tech' => $tech_stats,
             'generated_at'    => date('d/m/Y H:i'),
             'total_value'     => array_sum(array_column($stats, 'total_value'))
         ));
@@ -1114,6 +1208,24 @@ class AcroCRM_API {
         $total_pagar = $wpdb->get_var("SELECT SUM(value) FROM {$table_payable} WHERE status = 'pendente'") ?: 0;
         $total_pago_mes = $wpdb->get_var("SELECT SUM(value) FROM {$table_payable} WHERE status = 'pago' AND MONTH(payment_date) = MONTH(CURRENT_DATE()) AND YEAR(payment_date) = YEAR(CURRENT_DATE())") ?: 0;
 
+        $cash_flow_chart = array();
+        for ($i = 6; $i >= 0; $i--) {
+            $day = date('Y-m-d', strtotime("-$i days"));
+            $weekdays = array('Sun'=>'DOM','Mon'=>'SEG','Tue'=>'TER','Wed'=>'QUA','Thu'=>'QUI','Fri'=>'SEX','Sat'=>'SAB');
+            $eng_day = date('D', strtotime($day));
+            $label = isset($weekdays[$eng_day]) ? $weekdays[$eng_day] : $eng_day;
+            
+            $day_receivable = $wpdb->get_var($wpdb->prepare("SELECT SUM(value) FROM {$table_receivable} WHERE DATE(due_date) = %s", $day)) ?: 0;
+            $day_payable = $wpdb->get_var($wpdb->prepare("SELECT SUM(value) FROM {$table_payable} WHERE DATE(due_date) = %s", $day)) ?: 0;
+            
+            $cash_flow_chart[] = array(
+                'dayStr' => $day,
+                'label' => $label,
+                'receitas' => floatval($day_receivable),
+                'despesas' => floatval($day_payable)
+            );
+        }
+
         $table_audit = $wpdb->prefix . 'acro_audit_logs';
         $logs = $wpdb->get_results("SELECT l.*, u.display_name FROM {$table_audit} l LEFT JOIN {$wpdb->users} u ON l.user_id = u.ID ORDER BY l.created_at DESC LIMIT 5");
 
@@ -1129,6 +1241,7 @@ class AcroCRM_API {
                 'payable_pending' => floatval($total_pagar),
                 'payable_paid_month' => floatval($total_pago_mes),
             ),
+            'cash_flow_chart' => $cash_flow_chart,
             'audit' => $logs
         ));
     }
@@ -1629,6 +1742,294 @@ class AcroCRM_API {
         }
 
         AcroCRM_DB::log_action(get_current_user_id(), 'Ação em Lote Financeiro', "Ação: {$action}, Tipo: {$type}, IDs: " . implode(',', $ids));
+        return rest_ensure_response(array('success' => true));
+    }
+
+    private function generate_monthly_recurrences($end_date) {
+        global $wpdb;
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        
+        $templates = $wpdb->get_results("SELECT * FROM {$table_payable} WHERE occurrence = 'mensal' AND (parent_id = 0 OR parent_id IS NULL)");
+        $end_time = strtotime($end_date);
+        
+        foreach ($templates as $tpl) {
+            $tpl_time = strtotime($tpl->due_date);
+            $current_time = $tpl_time;
+            
+            while (true) {
+                $current_time = strtotime("+1 month", $current_time);
+                if ($current_time > $end_time) {
+                    break;
+                }
+                
+                $year_month = date('Y-m', $current_time);
+                
+                $exists = $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$table_payable} WHERE (id = %d OR parent_id = %d) AND DATE_FORMAT(due_date, '%%Y-%%m') = %s",
+                    $tpl->id, $tpl->id, $year_month
+                ));
+                
+                if (!$exists) {
+                    $target_due_date = date('Y-m-d H:i:s', $current_time);
+                    $wpdb->insert($table_payable, array(
+                        'pro_id' => $tpl->pro_id,
+                        'category' => $tpl->category,
+                        'description' => $tpl->description,
+                        'document_number' => $tpl->document_number,
+                        'value' => $tpl->value,
+                        'balance' => $tpl->value,
+                        'due_date' => $target_due_date,
+                        'status' => 'pendente',
+                        'is_fixed' => $tpl->is_fixed,
+                        'occurrence' => 'mensal',
+                        'parent_id' => $tpl->id
+                    ));
+                }
+            }
+        }
+    }
+
+    public function get_bills_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        
+        $status = $request->get_param('status') ?: 'all';
+        $start_date = $request->get_param('start_date');
+        $end_date = $request->get_param('end_date');
+        
+        if ($end_date) {
+            $this->generate_monthly_recurrences($end_date);
+        }
+        
+        $where = "WHERE 1=1";
+        if ($status !== 'all') {
+            $where .= $wpdb->prepare(" AND status = %s", $status);
+        }
+        if ($start_date) {
+            $where .= $wpdb->prepare(" AND due_date >= %s", $start_date . ' 00:00:00');
+        }
+        if ($end_date) {
+            $where .= $wpdb->prepare(" AND due_date <= %s", $end_date . ' 23:59:59');
+        }
+
+        $bills = $wpdb->get_results("SELECT * FROM $table_payable $where ORDER BY due_date ASC");
+        return rest_ensure_response($bills);
+    }
+
+    public function create_bill_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        
+        $description = sanitize_text_field($params['description']);
+        $value = floatval($params['value']);
+        $due_date = sanitize_text_field($params['due_date']);
+        $category = sanitize_text_field($params['category'] ?: 'geral');
+        $is_fixed = intval($params['is_fixed'] ?? 0);
+        $occurrence = sanitize_text_field($params['occurrence'] ?: 'unica');
+        $total_installments = intval($params['total_installments'] ?: 1);
+        
+        $inserted = [];
+
+        if ($occurrence === 'parcelada' && $total_installments > 1) {
+            $installment_value = round($value / $total_installments, 2);
+            $total_calc = $installment_value * $total_installments;
+            $diff = $value - $total_calc;
+            
+            $base_time = strtotime($due_date);
+
+            for ($i = 1; $i <= $total_installments; $i++) {
+                $current_due = date('Y-m-d H:i:s', strtotime("+" . ($i - 1) . " months", $base_time));
+                $current_val = $installment_value;
+                if ($i === 1) $current_val += $diff;
+
+                $wpdb->insert($table_payable, array(
+                    'description' => $description . " (Parcela $i/$total_installments)",
+                    'value' => $current_val,
+                    'balance' => $current_val,
+                    'due_date' => $current_due,
+                    'status' => 'pendente',
+                    'category' => $category,
+                    'is_fixed' => $is_fixed,
+                    'occurrence' => $occurrence,
+                    'total_installments' => $total_installments,
+                    'current_installment' => $i
+                ));
+                $inserted[] = $wpdb->insert_id;
+            }
+        } else {
+            $wpdb->insert($table_payable, array(
+                'description' => $description,
+                'value' => $value,
+                'balance' => $value,
+                'due_date' => date('Y-m-d H:i:s', strtotime($due_date)),
+                'status' => 'pendente',
+                'category' => $category,
+                'is_fixed' => $is_fixed,
+                'occurrence' => $occurrence,
+                'total_installments' => 1,
+                'current_installment' => 1
+            ));
+            $inserted[] = $wpdb->insert_id;
+        }
+        
+        return rest_ensure_response(array('success' => true, 'ids' => $inserted));
+    }
+
+    public function pay_bill_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        
+        $wpdb->update($table_payable, array(
+            'status' => 'pago',
+            'balance' => 0,
+            'payment_date' => current_time('mysql')
+        ), array('id' => $id));
+        
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function delete_bill_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        $wpdb->delete($table_payable, array('id' => $id));
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function update_bill_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        
+        $description = sanitize_text_field($params['description']);
+        $value = floatval($params['value']);
+        $due_date = sanitize_text_field($params['due_date']);
+        $category = sanitize_text_field($params['category'] ?: 'geral');
+        $is_fixed = intval($params['is_fixed'] ?? 0);
+        $occurrence = sanitize_text_field($params['occurrence'] ?: 'unica');
+        
+        $wpdb->update($table_payable, array(
+            'description' => $description,
+            'value' => $value,
+            'balance' => $value,
+            'due_date' => date('Y-m-d H:i:s', strtotime($due_date)),
+            'category' => $category,
+            'is_fixed' => $is_fixed,
+            'occurrence' => $occurrence
+        ), array('id' => $id));
+        
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function revert_bill_payable( WP_REST_Request $request ) {
+        global $wpdb;
+        $id = intval($request->get_param('id'));
+        $table_payable = $wpdb->prefix . 'acro_accounts_payable';
+        
+        $value = $wpdb->get_var($wpdb->prepare("SELECT value FROM {$table_payable} WHERE id = %d", $id));
+        
+        $wpdb->update($table_payable, array(
+            'status' => 'pendente',
+            'balance' => $value,
+            'payment_date' => null
+        ), array('id' => $id));
+        
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function convert_lead_to_erp( WP_REST_Request $request ) {
+        global $wpdb;
+        $lead_id = intval($request->get_param('id'));
+        
+        $lead = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}acro_leads WHERE id = %d", $lead_id));
+        if (!$lead) {
+            return new WP_Error('not_found', 'Lead não encontrado.', array('status' => 404));
+        }
+        
+        $client_id = intval($lead->client_id);
+        $value = floatval($lead->value);
+        $desc = "Conversão de Lead #{$lead_id}: " . $lead->project_desc;
+        
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        
+        if (!empty($params['create_contract'])) {
+            $periodicity = sanitize_text_field($params['contract_periodicity'] ?: 'mensal');
+            $next_date = date('Y-m-d H:i:s', strtotime('+1 month'));
+            if ($periodicity === 'semanal') {
+                $next_date = date('Y-m-d H:i:s', strtotime('+7 days'));
+            } elseif ($periodicity === 'trimestral') {
+                $next_date = date('Y-m-d H:i:s', strtotime('+3 months'));
+            }
+            
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_contracts',
+                array(
+                    'client_id' => $client_id,
+                    'service_id' => 1,
+                    'value' => $value,
+                    'periodicity' => $periodicity,
+                    'status' => 'ativo',
+                    'start_date' => current_time('mysql'),
+                    'next_billing_date' => $next_date
+                ),
+                array('%d', '%d', '%f', '%s', '%s', '%s', '%s')
+            );
+            $contract_id = $wpdb->insert_id;
+            AcroCRM_DB::log_action(get_current_user_id(), 'Conversão Lead -> Contrato', "Contrato ID: {$contract_id}");
+        }
+        
+        if (!empty($params['create_os'])) {
+            $due_date = sanitize_text_field($params['os_due_date'] ?: date('Y-m-d', strtotime('+7 days')));
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_os',
+                array(
+                    'client_id' => $client_id,
+                    'pro_id' => 0,
+                    'status' => 'aberta',
+                    'value' => $value,
+                    'description' => $desc,
+                    'due_date' => date('Y-m-d 00:00:00', strtotime($due_date)),
+                    'created_at' => current_time('mysql')
+                ),
+                array('%d', '%d', '%s', '%f', '%s', '%s', '%s')
+            );
+            $os_id = $wpdb->insert_id;
+            AcroCRM_DB::log_action(get_current_user_id(), 'Conversão Lead -> OS', "OS ID: {$os_id}");
+        }
+        
+        if (!empty($params['create_receivable'])) {
+            $due_date = sanitize_text_field($params['receivable_due_date'] ?: date('Y-m-d'));
+            $wpdb->insert(
+                $wpdb->prefix . 'acro_accounts_receivable',
+                array(
+                    'client_id' => $client_id,
+                    'origin_type' => 'manual',
+                    'description' => $desc,
+                    'value' => $value,
+                    'due_date' => date('Y-m-d 00:00:00', strtotime($due_date)),
+                    'status' => 'pendente'
+                ),
+                array('%d', '%s', '%s', '%f', '%s', '%s')
+            );
+            AcroCRM_DB::log_action(get_current_user_id(), 'Conversão Lead -> Conta Receber', "Cliente ID: {$client_id}, Valor: {$value}");
+        }
+        
+        $wpdb->update(
+            $wpdb->prefix . 'acro_leads', 
+            array('status' => 'contrato_aceito', 'updated_at' => current_time('mysql')), 
+            array('id' => $lead_id)
+        );
+        
+        $wpdb->insert($wpdb->prefix . 'acro_timeline', array(
+            'client_id' => $client_id,
+            'type' => 'log',
+            'content' => "🚀 Lead convertido com sucesso para o ERP!",
+            'author_id' => get_current_user_id()
+        ));
+        
         return rest_ensure_response(array('success' => true));
     }
 }

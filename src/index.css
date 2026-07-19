@@ -33,13 +33,13 @@
   box-shadow: none !important;
 }
 
-.dark #acrocrm-react-root input,
-.dark #acrocrm-react-root textarea,
-.dark #acrocrm-react-root select {
+#acrocrm-react-root .dark input,
+#acrocrm-react-root .dark textarea,
+#acrocrm-react-root .dark select {
   color: #ffffff !important;
 }
 
-.dark #acrocrm-react-root option {
+#acrocrm-react-root .dark option {
   background-color: #0f172a !important; /* slate-900 */
   color: #ffffff !important;
 }

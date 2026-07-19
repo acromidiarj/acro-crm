@@ -116,8 +116,23 @@ export const Clientes = ({ openModal, refreshTrigger, triggerRefresh }) => {
         }
     };
 
-    const handleExport = () => {
-        window.open(`${window.AcroCRMData.apiUrl}/clients/export?_wpnonce=${window.AcroCRMData.nonce}`, '_blank');
+    const handleExport = async () => {
+        try {
+            const response = await fetch(`${window.AcroCRMData.apiUrl}/clients/export`, {
+                headers: { 'X-WP-Nonce': window.AcroCRMData.nonce }
+            });
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'acrocrm-clients.csv';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (e) {
+            console.error("Erro ao exportar clientes", e);
+        }
     };
 
     const formatCurrency = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);

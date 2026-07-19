@@ -170,14 +170,23 @@ class AcroCRM_DB {
             pro_id bigint(20) unsigned DEFAULT 0 NOT NULL,
             category varchar(50) DEFAULT 'geral' NOT NULL,
             description text,
+            document_number varchar(100) DEFAULT '',
             value decimal(15,2) DEFAULT '0.00' NOT NULL,
+            balance decimal(15,2) DEFAULT '0.00' NOT NULL,
             due_date datetime NOT NULL,
             payment_date datetime DEFAULT NULL,
             status varchar(30) DEFAULT 'pendente' NOT NULL,
+            is_fixed tinyint(1) DEFAULT 0 NOT NULL,
+            occurrence varchar(30) DEFAULT 'unica' NOT NULL,
+            total_installments int(11) DEFAULT 1,
+            current_installment int(11) DEFAULT 1,
+            parent_id bigint(20) unsigned DEFAULT 0,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
             PRIMARY KEY  (id),
             KEY pro_id (pro_id),
             KEY status (status),
-            KEY due_date (due_date)
+            KEY due_date (due_date),
+            KEY parent_id (parent_id)
         ) {$charset_collate};";
 
         // 10. Logs de Auditoria

@@ -3,6 +3,7 @@ import { ScheduleModal } from './ScheduleModal';
 import { EditLeadModal } from './EditLeadModal';
 import { WppTemplateModal } from './WppTemplateModal';
 import { ProposalGenerator } from './ProposalGenerator';
+import { CRMToERPHandoffModal } from './CRMToERPHandoffModal';
 import { 
   DndContext, DragOverlay, closestCorners, KeyboardSensor, 
   PointerSensor, useSensor, useSensors,
@@ -243,6 +244,7 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
   const [proposalLead, setProposalLead] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [wppModalData, setWppModalData] = useState({ isOpen: false, contactName: '', contactPhone: '' });
+  const [handoffLead, setHandoffLead] = useState(null);
   
   const isReadOnly = !window.AcroCRMData?.license?.active;
 
@@ -303,6 +305,14 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
     if (isReadOnly) return;
     const overId = over?.id, oc = findContainer(overId);
     if (oc) {
+      if (oc === 'contrato_aceito') {
+        const leadObj = flattenAllLeads(data).find(l => l.id === active.id);
+        if (leadObj) {
+          setHandoffLead(leadObj);
+          setActiveId(null);
+          return;
+        }
+      }
       fetch(`${window.AcroCRMData.apiUrl}/leads/${active.id}/status`, {
         method: 'PUT', headers: { 'X-WP-Nonce': window.AcroCRMData.nonce, 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: oc })
@@ -356,7 +366,16 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
       <div className="flex gap-6 min-h-[600px] overflow-x-auto pb-10">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd}>
           {Object.entries(TAB_CONFIG[activeTab].columns).map(([colId, col]) => (
-            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} loading={loading} isReadOnly={isReadOnly} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) }} onSchedule={setScheduleLead} onEdit={setEditLead} onWhatsAppClick={(lead) => setWppModalData({ isOpen: true, contactName: lead.name, contactPhone: lead.phone })} onProposal={setProposalLead} />
+            <DroppableColumn key={colId} colId={colId} col={col} items={data[activeTab][colId] || []} loading={loading} isReadOnly={isReadOnly} onDelete={(id) => { if(confirm('Excluir?')) fetch(`${window.AcroCRMData.apiUrl}/leads/${id}`, { method:'DELETE', headers:{'X-WP-Nonce':window.AcroCRMData.nonce}}).then(()=>triggerRefresh()) }} onMove={(id, s) => { 
+              if (s === 'contrato_aceito') {
+                const leadObj = flattenAllLeads(data).find(l => l.id === id);
+                if (leadObj) {
+                  setHandoffLead(leadObj);
+                  return;
+                }
+              }
+              fetch(`${window.AcroCRMData.apiUrl}/leads/${id}/status`, { method:'PUT', headers:{'X-WP-Nonce':window.AcroCRMData.nonce, 'Content-Type':'application/json'}, body:JSON.stringify({status:s})}).then(()=>triggerRefresh()) 
+            }} onSchedule={setScheduleLead} onEdit={setEditLead} onWhatsAppClick={(lead) => setWppModalData({ isOpen: true, contactName: lead.name, contactPhone: lead.phone })} onProposal={setProposalLead} />
           ))}
           <DragOverlay>
             {activeId ? <KanbanCard item={findItem(activeId)} isDragging={false} isReadOnly={isReadOnly} /> : null}
@@ -373,6 +392,12 @@ export const Kanban = ({ openModal, refreshTrigger, triggerRefresh }) => {
         contactName={wppModalData.contactName} 
         contactPhone={wppModalData.contactPhone} 
         templates={window.AcroCRMData?.settings?.wpp_templates || []}
+      />
+      <CRMToERPHandoffModal 
+        isOpen={!!handoffLead} 
+        onClose={() => setHandoffLead(null)} 
+        lead={handoffLead} 
+        onCompleted={triggerRefresh} 
       />
     </>
   );

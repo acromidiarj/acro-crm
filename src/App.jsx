@@ -17,6 +17,7 @@ import { Agenda } from './components/Agenda';
 import { KanbanOS } from './components/KanbanOS';
 import { Contratos } from './components/Contratos';
 import { Financeiro } from './components/Financeiro';
+import { ContasPagar } from './components/ContasPagar';
 
 const App = () => {
     const [currentPage, setCurrentPage] = useState('acrocrm-dashboard');
@@ -152,6 +153,7 @@ const App = () => {
             case 'agenda': return <Agenda />;
             case 'contratos': return <Contratos />;
             case 'financeiro': return <Financeiro />;
+            case 'contas-pagar': return <ContasPagar />;
             case 'dashboard':
             default:
                 return <Dashboard refreshTrigger={refreshTrigger} />;
@@ -215,10 +217,19 @@ const App = () => {
         },
         {
             id: 'financeiro',
-            label: 'Caixa e Finanças',
+            label: 'Contas a Receber',
             icon: (active) => (
                 <svg className={`w-5 h-5 transition-transform ${active ? 'scale-110' : 'group-hover:scale-110'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            )
+        },
+        {
+            id: 'contas-pagar',
+            label: 'Contas a Pagar',
+            icon: (active) => (
+                <svg className={`w-5 h-5 transition-transform ${active ? 'scale-110' : 'group-hover:scale-110'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                 </svg>
             )
         },
@@ -252,6 +263,25 @@ const App = () => {
         }
     ];
 
+    const menuGroups = [
+        {
+            title: 'CRM / Comercial',
+            items: ['dashboard', 'vendas', 'clientes']
+        },
+        {
+            title: 'ERP / Operações',
+            items: ['operacoes', 'agenda', 'contratos']
+        },
+        {
+            title: 'Financeiro',
+            items: ['financeiro', 'contas-pagar']
+        },
+        {
+            title: 'Gerencial',
+            items: ['relatorios', 'configuracoes', 'licenca']
+        }
+    ];
+
     return (
         <div className={`flex h-screen w-screen overflow-hidden font-sans antialiased transition-colors duration-300 ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
             
@@ -260,7 +290,12 @@ const App = () => {
                 {/* Logo Area */}
                 <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     {window.AcroCRMData?.whitelabel_logo ? (
-                        <img src={window.AcroCRMData.whitelabel_logo} alt="Logo" className="h-8 w-auto object-contain" />
+                        <img 
+                            src={window.AcroCRMData.whitelabel_logo} 
+                            alt="Logo" 
+                            className="h-8 w-auto object-contain transition-all" 
+                            style={themeMode === 'dark' ? { filter: 'brightness(0) invert(1)' } : {}}
+                        />
                     ) : (
                         <div className="flex items-center gap-2">
                             <div className="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-lg">A</div>
@@ -270,18 +305,30 @@ const App = () => {
                 </div>
                 
                 {/* Menu de Navegação */}
-                <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
-                    {menuItems.filter(item => isModuleAllowed(item.id)).map(item => {
-                        const active = currentPage === item.id;
+                <nav className="flex-1 px-4 py-6 space-y-4 overflow-y-auto custom-scrollbar">
+                    {menuGroups.map((group, gIdx) => {
+                        const allowedItems = menuItems.filter(item => group.items.includes(item.id) && isModuleAllowed(item.id));
+                        if (allowedItems.length === 0) return null;
+                        
                         return (
-                            <button
-                                key={item.id}
-                                onClick={() => navigateTo(item.id)}
-                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 group ${active ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/10' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
-                            >
-                                {item.icon(active)}
-                                <span>{item.label}</span>
-                            </button>
+                            <div key={gIdx} className="space-y-1">
+                                <div className="px-3 py-1.5 text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-[0.2em]">
+                                    {group.title}
+                                </div>
+                                {allowedItems.map(item => {
+                                    const active = currentPage === item.id;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            onClick={() => navigateTo(item.id)}
+                                            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 group ${active ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/10' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-105 hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
+                                        >
+                                            {item.icon(active)}
+                                            <span>{item.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         );
                     })}
                 </nav>
@@ -360,7 +407,12 @@ const App = () => {
                     <div className="relative flex flex-col w-72 max-w-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-300 h-full p-6 shadow-2xl transition-transform duration-300">
                         <div className="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-slate-800">
                             {window.AcroCRMData?.whitelabel_logo ? (
-                                <img src={window.AcroCRMData.whitelabel_logo} alt="Logo" className="h-8 w-auto object-contain" />
+                                <img 
+                                    src={window.AcroCRMData.whitelabel_logo} 
+                                    alt="Logo" 
+                                    className="h-8 w-auto object-contain transition-all" 
+                                    style={themeMode === 'dark' ? { filter: 'brightness(0) invert(1)' } : {}}
+                                />
                             ) : (
                                 <span className="font-black text-lg tracking-tighter text-slate-900 dark:text-white">Acro<span className="text-indigo-500">CRM</span></span>
                             )}
@@ -373,21 +425,33 @@ const App = () => {
                                 </svg>
                             </button>
                         </div>
-                        <nav className="flex-1 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
-                            {menuItems.filter(item => isModuleAllowed(item.id)).map(item => {
-                                const active = currentPage === item.id;
+                        <nav className="flex-1 py-6 space-y-4 overflow-y-auto custom-scrollbar">
+                            {menuGroups.map((group, gIdx) => {
+                                const allowedItems = menuItems.filter(item => group.items.includes(item.id) && isModuleAllowed(item.id));
+                                if (allowedItems.length === 0) return null;
+                                
                                 return (
-                                    <button
-                                        key={item.id}
-                                        onClick={() => {
-                                            navigateTo(item.id);
-                                            setIsMobileMenuOpen(false);
-                                        }}
-                                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 group ${active ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/10' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
-                                    >
-                                        {item.icon(active)}
-                                        <span>{item.label}</span>
-                                    </button>
+                                    <div key={gIdx} className="space-y-1">
+                                        <div className="px-3 py-1.5 text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-[0.2em]">
+                                            {group.title}
+                                        </div>
+                                        {allowedItems.map(item => {
+                                            const active = currentPage === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    onClick={() => {
+                                                        navigateTo(item.id);
+                                                        setIsMobileMenuOpen(false);
+                                                    }}
+                                                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 group ${active ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/10' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
+                                                >
+                                                    {item.icon(active)}
+                                                    <span>{item.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 );
                             })}
                         </nav>

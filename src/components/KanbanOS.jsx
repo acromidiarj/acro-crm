@@ -197,6 +197,36 @@ export const KanbanOS = () => {
 
     const handleMoveStatus = async (osId, nextStatus) => {
         try {
+            if (nextStatus === 'concluida') {
+                const targetOS = osList.find(o => o.id === osId);
+                if (targetOS && parseFloat(targetOS.value) > 0) {
+                    const confirmFinance = window.confirm(
+                        `Esta OS possui o valor de R$ ${parseFloat(targetOS.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Deseja gerar automaticamente uma Conta a Receber correspondente para este cliente no Financeiro?`
+                    );
+                    if (confirmFinance) {
+                        try {
+                            const todayStr = new Date().toISOString().split('T')[0];
+                            await fetch(`${window.AcroCRMData.apiUrl}/transactions`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-WP-Nonce': window.AcroCRMData.nonce
+                                },
+                                body: JSON.stringify({
+                                    type: 'receita',
+                                    entity_id: targetOS.client_id,
+                                    value: targetOS.value,
+                                    description: `Faturamento automático OS #${osId} - ${targetOS.description || 'Entrega'}`,
+                                    due_date: todayStr
+                                })
+                            });
+                        } catch (financeErr) {
+                            console.error('Erro ao gerar conta a receber:', financeErr);
+                        }
+                    }
+                }
+            }
+
             const response = await fetch(`${window.AcroCRMData.apiUrl}/os/${osId}/status`, {
                 method: 'POST',
                 headers: {
@@ -475,7 +505,7 @@ export const KanbanOS = () => {
                                         onChange={(e) => setValue(e.target.value)}
                                         placeholder="0,00"
                                         className={INPUT_INNER} 
-                                        style={WP_INPUT_RESET}
+                                        style={WP_RESET}
                                     />
                                 </IconField>
                             </div>

@@ -18,6 +18,7 @@ class AcroCRM_Admin {
         add_filter( 'ajax_query_attachments_args', array( $this, 'restrict_media_library_ajax' ) );
         add_action( 'admin_bar_menu', array( $this, 'remove_edit_profile_link' ), 9999 );
         add_action( 'admin_enqueue_scripts', array( $this, 'global_admin_styles' ) );
+        add_action( 'admin_footer', array( $this, 'make_menu_target_blank' ) );
     }
 
     public function register_crm_rewrite_rules() {
@@ -454,5 +455,18 @@ class AcroCRM_Admin {
             }
         ";
         wp_add_inline_style( 'admin-bar', $css );
+    }
+
+    public function make_menu_target_blank() {
+        ?>
+        <script type="text/javascript">
+            document.addEventListener('DOMContentLoaded', function() {
+                var menuLinks = document.querySelectorAll('a[href*="page=acrocrm-"]');
+                menuLinks.forEach(function(link) {
+                    link.setAttribute('target', '_blank');
+                });
+            });
+        </script>
+        <?php
     }
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { AreaChart, Area, XAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { Kanban, TrendingUp, Calendar, ClipboardCheck, ArrowUpRight, ArrowDownRight, UserCheck } from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { Kanban, TrendingUp, Calendar, ClipboardCheck, ArrowUpRight, ArrowDownRight, UserCheck, Wallet } from 'lucide-react';
 
 const STAGE_PROBABILITY = {
     lead_captado: 0.05,
@@ -315,6 +315,61 @@ export const Dashboard = ({ refreshTrigger }) => {
                                 </h3>
                                 <p className="text-xs text-slate-400 mt-1">{formatCurrency(erpStats.financial.payable_paid_month)} pago este mês</p>
                             </div>
+                        </div>
+                    </div>
+
+                    {/* CARTÕES DE RESUMO FINANCEIRO CONSOLIDADO */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fadeIn">
+                        <div className="p-8 bg-white dark:bg-slate-900 rounded-[35px] border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4 group hover:shadow-lg transition-all duration-300">
+                            <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-2xl">
+                                <Wallet className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <span className="text-[10px] font-black uppercase text-slate-400">Resultado Líquido (Mês Atual)</span>
+                                <h3 className={`text-2xl font-black mt-1 ${erpStats.financial.receivable_paid_month - erpStats.financial.payable_paid_month >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                                    {formatCurrency(erpStats.financial.receivable_paid_month - erpStats.financial.payable_paid_month)}
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-1">Diferença entre receitas e despesas quitadas.</p>
+                            </div>
+                        </div>
+                        <div className="p-8 bg-white dark:bg-slate-900 rounded-[35px] border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4 group hover:shadow-lg transition-all duration-300">
+                            <div className="p-4 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-2xl">
+                                <TrendingUp className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <span className="text-[10px] font-black uppercase text-slate-400">Saldo Operacional Previsto</span>
+                                <h3 className={`text-2xl font-black mt-1 ${((erpStats.financial.receivable_paid_month + erpStats.financial.receivable_pending) - (erpStats.financial.payable_paid_month + erpStats.financial.payable_pending)) >= 0 ? 'text-indigo-500' : 'text-rose-500'}`}>
+                                    {formatCurrency((erpStats.financial.receivable_paid_month + erpStats.financial.receivable_pending) - (erpStats.financial.payable_paid_month + erpStats.financial.payable_pending))}
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-1">Previsão financeira de caixa (Entradas - Saídas).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* GRÁFICO DE FLUXO DE CAIXA */}
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[35px] p-8 shadow-sm animate-fadeIn">
+                        <div className="mb-6">
+                            <h3 className="text-lg font-black text-slate-800 dark:text-white">Fluxo de Caixa Previsto (7 dias)</h3>
+                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">Receitas vs Despesas por Vencimento</p>
+                        </div>
+                        <div className="h-64 w-full">
+                            {erpStats.cash_flow_chart && erpStats.cash_flow_chart.length > 0 ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={erpStats.cash_flow_chart} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                                        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 800 }} />
+                                        <Tooltip 
+                                            contentStyle={{ borderRadius: '12px', border: 'none', backgroundColor: '#1e293b', color: '#fff', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '12px' }}
+                                            labelStyle={{ color: '#94a3b8', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase' }}
+                                        />
+                                        <Legend />
+                                        <Bar dataKey="receitas" name="A Receber" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="despesas" name="A Pagar" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold text-sm">Sem dados de fluxo de caixa.</div>
+                            )}
                         </div>
                     </div>
 

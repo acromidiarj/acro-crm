@@ -19,11 +19,11 @@ class AcroCRM_Login {
         $theme_mode = get_option('acro_theme_mode', 'dark');
         
         if ($theme_mode === 'light') {
-            $bg = '#f8fafc'; $form_bg = 'rgba(255,255,255,0.8)'; $form_border = 'rgba(255,255,255,1)';
-            $form_shadow = '0 30px 60px -15px rgba(0,0,0,0.1)'; $text = '#1e293b'; $label = '#64748b';
-            $input_bg = 'rgba(255,255,255,0.9)'; $input_border = 'rgba(0,0,0,0.1)';
+            $bg = '#f1f5f9'; $form_bg = '#ffffff'; $form_border = '#e2e8f0';
+            $form_shadow = '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'; $text = '#1e293b'; $label = '#475569';
+            $input_bg = '#f8fafc'; $input_border = '#cbd5e1';
             $input_focus = '#ffffff'; $input_text = '#0f172a'; $link = '#64748b'; $link_hover = '#4f46e5';
-            $pulse = '0.1'; $cb_bg = '#ffffff'; $cb_border = 'rgba(0,0,0,0.2)';
+            $pulse = '0.05'; $cb_bg = '#ffffff'; $cb_border = '#cbd5e1';
             $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234f46e5"><path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13h-13L12 6.5z"/></svg>';
         } else {
             $bg = '#0f172a'; $form_bg = 'rgba(30,41,59,0.6)'; $form_border = 'rgba(255,255,255,0.08)';
@@ -48,10 +48,10 @@ class AcroCRM_Login {
                 <?php if($logo_url): ?>background-image:url('<?php echo esc_url($logo_url); ?>') !important; background-size:contain !important; height:80px !important; width:100% !important;
                 <?php else: ?>background-image:url('data:image/svg+xml;utf8,<?php echo urlencode($svg); ?>') !important; background-size:60px !important; height:80px !important; width:100% !important;
                 <?php endif; ?>
-                background-position:center !important; display:block; margin:0 auto; transition:transform .3s ease;
+                background-position:center !important; display:block; margin:0 auto; transition:transform .3s ease; <?php if($theme_mode === 'dark') echo 'filter: brightness(0) invert(1) !important;'; ?>
             }
             .login h1 a:hover { transform:scale(1.05); }
-            .login form { background:<?php echo $card; ?> !important; backdrop-filter:blur(24px) !important; -webkit-backdrop-filter:blur(24px) !important; border:1px solid <?php echo $border; ?> !important; border-radius:32px !important; box-shadow:<?php echo $form_shadow ?? '0 25px 50px -12px rgba(0,0,0,0.15)'; ?> !important; padding:48px 40px !important; margin-top:0 !important; }
+            .login form { background:<?php echo $form_bg; ?> !important; backdrop-filter:blur(24px) !important; -webkit-backdrop-filter:blur(24px) !important; border:1px solid <?php echo $form_border; ?> !important; border-radius:32px !important; box-shadow:<?php echo $form_shadow ?? '0 25px 50px -12px rgba(0,0,0,0.15)'; ?> !important; padding:48px 40px !important; margin-top:0 !important; }
             .login label { font-family:'Plus Jakarta Sans',sans-serif !important; font-weight:700 !important; color:<?php echo $label; ?> !important; font-size:11px !important; text-transform:uppercase !important; letter-spacing:.15em !important; margin-bottom:12px !important; display:block !important; }
             .login input[type="text"], .login input[type="password"] { background-color:<?php echo $input_bg; ?> !important; border:1px solid <?php echo $input_border; ?> !important; border-radius:16px !important; color:<?php echo $input_text; ?> !important; font-family:'Plus Jakarta Sans',sans-serif !important; font-size:15px !important; font-weight:500 !important; padding:16px 20px !important; width:100% !important; transition:all .3s ease !important; box-shadow:none !important; }
             .login input[type="text"]:focus, .login input[type="password"]:focus { background-color:<?php echo $input_focus; ?> !important; border-color:#6366f1 !important; box-shadow:0 0 0 4px rgba(99,102,241,.15) !important; outline:none !important; }
